@@ -4,7 +4,12 @@
 
 运行：streamlit run app.py
 """
+import sys
 from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from db import DB
 
 import numpy as np
 import pandas as pd
@@ -288,8 +293,21 @@ def make_profile(name, **kw):
     return d
 
 
+DB = DB()
+
+
+def sync_profile(p):
+    """把当前档案写回数据库。"""
+    DB.save_profile(p)
+
+
 if "profiles" not in st.session_state:
-    st.session_state.profiles = {"我的无人机": make_profile("我的无人机")}
+    loaded = DB.load_profiles()
+    if loaded:
+        st.session_state.profiles = loaded
+    else:
+        st.session_state.profiles = {"我的无人机": make_profile("我的无人机")}
+        sync_profile(st.session_state.profiles["我的无人机"])
 if "active" not in st.session_state or st.session_state.active not in st.session_state.profiles:
     st.session_state.active = list(st.session_state.profiles)[0]
 st.session_state.profile = st.session_state.profiles[st.session_state.active]
@@ -321,7 +339,7 @@ with st.sidebar:
         unsafe_allow_html=True)
 
     page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检",
-                             "电池台账", "保养计划", "我的档案"],
+                             "电池台账", "保养计划", "我的档案", "使用分析"],
                     label_visibility="collapsed")
     st.divider()
     bat_left = max(0, 100 - p["cycles"] / 400 * 100)
@@ -523,6 +541,9 @@ elif page == "起飞决策":
         p["last_preflight"] = dict(
             level=level, time=date.today().strftime("%m-%d"), mission=mission,
             wind=wind, vis=vis, advice=title)
+        if st.button("把这次评估记入档案", width="content"):
+            DB.add_preflight(p["name"], level, mission, wind, vis, height, battery, dur, title)
+            st.success("已记录。去「使用分析」能看到这架飞机的出勤与风险趋势。")
 
         m1, m2, m3 = st.columns(3)
         m1.metric("预计续航", f"{est_endurance:.0f} min", f"负载系数 {ratio:.2f}")
@@ -733,6 +754,12 @@ elif page == "飞行复盘":
                  f"悬停 {r['悬停占比']:.0%}｜最长 {r['轨迹长度_km']:.1f} km｜最高 {r['最大高度_m']:.0f} m"
                  f"<br><br>{names[c][1]}")
 
+    top_pat = df["簇"].map(lambda c: names[c][0]).value_counts().index[0]
+    if st.button("保存本次复盘到档案", width="content"):
+        DB.add_flight(p["name"], int(len(df)), float(anom_rate),
+                      float(df["悬停占比"].mean()), float(df["最大高度_m"].max()), top_pat)
+        st.success("已保存。去「使用分析」能看异常率与悬停占比的变化。")
+
     section("异常片段")
     dfx = df[anom].copy()
     if len(dfx):
@@ -895,8 +922,10 @@ elif page == "电池台账":
             diff = f3.number_input("电芯压差 V", 0.0, 0.5, 0.03, 0.01)
             look = f4.selectbox("外观", ["正常", "轻微鼓包", "鼓包/漏液"])
             if st.form_submit_button("加入台账", width="stretch"):
+                p["batteries"] = [b for b in p["batteries"] if b["no"] != no]
                 p["batteries"].append(
                     dict(no=no, cycles=int(cycles), diff=float(diff), look=look))
+                sync_profile(p)
                 st.rerun()
 
     section("保养与更换口径")
@@ -1051,6 +1080,7 @@ elif page == "我的档案":
                         hours=int(new_hours), cycles=int(new_cycles), capacity=int(new_cap),
                         cruise=float(new_cruise), buy_year=int(new_year),
                         last_service=int(new_service))
+                    sync_profile(st.session_state.profiles[nm])
                     st.session_state.active = nm
                     st.success(f"已建立「{nm}」")
                     st.rerun()
@@ -1082,9 +1112,13 @@ elif page == "我的档案":
                              cruise=float(ed_cruise), buy_year=int(ed_year),
                              last_service=int(ed_service), name=nm)
                     if nm != old:
+                        DB.delete_profile(old)
+                        sync_profile(p)
                         st.session_state.profiles = {
                             (nm if k == old else k): v for k, v in st.session_state.profiles.items()}
                         st.session_state.active = nm
+                    else:
+                        sync_profile(p)
                     st.success("已保存")
                     st.rerun()
 
@@ -1096,11 +1130,13 @@ elif page == "我的档案":
               "batteries": [dict(b) for b in p.get("batteries", [])],
               "last_preflight": dict(p["last_preflight"]) if p.get("last_preflight") else None}
         st.session_state.profiles[base] = cp
+        sync_profile(cp)
         st.session_state.active = base
         st.success(f"已复制为「{base}」")
         st.rerun()
     if d2.button("删除当前档案", width="stretch", disabled=len(names) <= 1):
         gone = p["name"]
+        DB.delete_profile(gone)
         st.session_state.profiles.pop(gone, None)
         st.session_state.active = list(st.session_state.profiles)[0]
         st.warning(f"已删除「{gone}」")
@@ -1125,9 +1161,172 @@ elif page == "我的档案":
                         prof_new = make_profile(nm)
                         prof_new.update({k: v for k, v in d.items() if k in prof_new})
                         st.session_state.profiles[nm] = prof_new
+                        sync_profile(prof_new)
                         ok += 1
                 st.success(f"导入 {ok} 份档案，同名档案已覆盖")
                 st.rerun()
             except Exception as ex:
                 st.error(f"文件解析失败：{ex}")
     st.caption("云端会话关闭后内存档案会清空，重要数据建议定期导出 JSON 备份。")
+
+# ================= 9. 使用分析 =================
+elif page == "使用分析":
+    hero("09", "INSIGHTS", "这架飞机的习惯，记录会自己说话",
+         "把每次起飞评估和飞行复盘攒起来，按当前档案算可飞率、风险趋势、异常率与电池衰减，给出只针对这架飞机的建议。",
+         ["档案视角", "趋势", "针对性建议"])
+
+    pf = DB.records(p["name"], "preflights", 500)
+    fl = DB.records(p["name"], "flights", 500)
+    dfp = pd.DataFrame(pf)
+    dff = pd.DataFrame(fl)
+    for d in (dfp, dff):
+        if len(d) and "ts" in d:
+            d["时间"] = pd.to_datetime(d["ts"], errors="coerce")
+
+    n_pf, n_fl = len(pf), len(fl)
+    ok_rate = (dfp["level"].eq("低风险").mean()) if n_pf else None
+    anom_avg = dff["anomaly_rate"].mean() if n_fl else None
+    hover_avg = dff["hover_share"].mean() if n_fl else None
+
+    hud([("档案", p["name"]), ("起飞评估", f"{n_pf} 次"),
+         ("飞行复盘", f"{n_fl} 次"),
+         ("可飞率", f"{ok_rate:.0%}" if ok_rate is not None else "—"),
+         ("异常率", f"{anom_avg:.1%}" if anom_avg is not None else "—")])
+
+    if n_pf == 0 and n_fl == 0:
+        card("这个档案还没有记录",
+             "去「起飞决策」点一次「把这次评估记入档案」，飞完在「飞行复盘」点「保存本次复盘到档案」。攒到 3 条以上，趋势才有意义。")
+
+    section("出勤与风险")
+    c1, c2 = st.columns([1, 1.2])
+    with c1:
+        if n_pf:
+            order = ["低风险", "中风险", "高风险", "极高风险"]
+            cnt = dfp["level"].value_counts().reindex(order).fillna(0)
+            bar = go.Figure(go.Bar(
+                x=cnt.index, y=cnt.values,
+                marker_color=["#14b8a6", "#f59e0b", "#f97316", "#ef4444"],
+                text=[f"{int(v)}" for v in cnt.values], textposition="outside"))
+            bar.update_layout(title="起飞评估等级分布", yaxis_title="次数", xaxis_title="")
+            chart(bar, 300)
+        else:
+            st.caption("还没有起飞评估记录。")
+    with c2:
+        if n_pf:
+            dfp["月"] = dfp["时间"].dt.strftime("%Y-%m")
+            g = dfp.groupby("月").apply(lambda x: (x["level"] == "低风险").mean(), include_groups=False)
+            line = go.Figure(go.Scatter(x=g.index, y=g.values, mode="lines+markers",
+                                        line=dict(color="#0f766e", width=2.4),
+                                        marker=dict(size=7), fill="tozeroy",
+                                        fillcolor="rgba(34,211,238,.10)"))
+            line.update_layout(title="每月可飞率", yaxis_tickformat=".0%",
+                               yaxis_range=[0, 1.05], xaxis_title="", yaxis_title="")
+            chart(line, 300)
+        else:
+            st.caption("记录够多之后，这里会显示可飞率的月度走势。")
+
+    section("飞行表现")
+    if n_fl:
+        c1, c2 = st.columns(2)
+        with c1:
+            dff_s = dff.sort_values("时间")
+            trend = go.Figure()
+            trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["anomaly_rate"] * 100,
+                                       mode="lines+markers", name="异常片段占比",
+                                       line=dict(color="#ef4444", width=2)))
+            trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["hover_share"] * 100,
+                                       mode="lines+markers", name="悬停占比",
+                                       line=dict(color="#0ea5e9", width=2)))
+            trend.update_layout(title="异常率与悬停占比", yaxis_title="%", xaxis_title="")
+            chart(trend, 300)
+        with c2:
+            bats = pd.DataFrame(p.get("batteries", []))
+            if len(bats):
+                def _score(r):
+                    return round(max(0, 100 - r["cycles"] / 400 * 100) * .55
+                                 + (100 if r["diff"] <= .1 else 60 if r["diff"] <= .15 else 10) * .25
+                                 + {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[r["look"]] * .2)
+                bats["健康分"] = bats.apply(_score, axis=1)
+                bats = bats.sort_values("健康分")
+                b = go.Figure(go.Bar(
+                    x=bats["健康分"], y=bats["no"], orientation="h",
+                    marker_color=["#ef4444" if s < 60 else "#f59e0b" if s < 80 else "#14b8a6"
+                                  for s in bats["健康分"]],
+                    text=bats["健康分"], textposition="outside"))
+                b.update_layout(title="电池健康排序", xaxis_range=[0, 108], xaxis_title="")
+                chart(b, 300)
+    else:
+        st.caption("还没有飞行复盘记录。飞完在「飞行复盘」点保存，这里会出现异常率与悬停习惯。")
+
+    section("这架飞机的画像")
+    tips = []
+    if n_pf:
+        top_mission = dfp["mission"].mode().iat[0]
+        avg_wind = dfp["wind"].mean()
+        avg_h = dfp["height"].mean()
+        night = (dfp["时间"].dt.hour >= 18).mean()
+        st.markdown(f"- 最常飞的任务：**{top_mission}**；平均风速 **{avg_wind:.1f} m/s**；平均计划高度 **{avg_h:.0f} m**。")
+        if ok_rate is not None and ok_rate < 0.65:
+            tips.append(("可飞率偏低", f"记录的 {n_pf} 次里只有 {ok_rate:.0%} 判为低风险，多数卡在风速或电量。建议把起飞时间往前挪，避开午后阵风，并养成出门前先看实时风速的习惯。"))
+        elif ok_rate is not None and ok_rate < 0.8:
+            tips.append(("可飞率中等", f"{ok_rate:.0%} 的评估能直接飞，剩下多是被风速或电量卡住。把起飞窗口收窄到风小的时段，可飞率能再提一截。"))
+        elif ok_rate is not None:
+            tips.append(("出勤质量不错", f"{ok_rate:.0%} 的评估可以直接飞，说明选时段和场地比较稳。保持现在的判断习惯即可。"))
+        if night > 0.3:
+            tips.append(("夜航占比高", f"约 {night:.0%} 的评估在 18 点后，夜航要额外检查避障灯与视距，尽量在熟悉的场地飞。"))
+    if n_fl:
+        if anom_avg > 0.06:
+            tips.append(("异常率高于基线", f"平均 {anom_avg:.1%}，高于 5% 的基线。多为速度突变与低直线度，下次打杆轻一点，长航线提前减速。"))
+        if hover_avg > 0.22:
+            tips.append(("悬停偏多", f"平均悬停占比 {hover_avg:.0%}，悬停最耗电。拍摄改成「到位即拍、拍完就走」，同样电量能多拍两三成画面。"))
+        top_pat = dff["top_pattern"].mode().iat[0] if n_fl else ""
+        st.markdown(f"- 最主要的飞行模式：**{top_pat}**。")
+        if hover_avg <= 0.22 and anom_avg <= 0.06:
+            tips.append(("飞行习惯稳定", "异常率和悬停占比都在健康区间，电量分配合理，保持。"))
+    bats_now = pd.DataFrame(p.get("batteries", []))
+    if len(bats_now):
+        worst = bats_now.assign(
+            健康=bats_now.apply(lambda r: 100 - r["cycles"] / 400 * 100, axis=1)
+        ).sort_values("健康").iloc[0]
+        if worst["cycles"] >= 300 or worst["look"] != "正常":
+            tips.append(("电池该优先处理", f'{worst["no"]} 已循环 {worst["cycles"]} 次、外观「{worst["look"]}」。先做一次标准充放电校准，压差仍 >0.15 V 就换掉。'))
+    if (date.today().month - p["last_service"]) % 12 >= 4:
+        tips.append(("保养已经拖后", f'距上次保养约 {(date.today().month - p["last_service"]) % 12} 个月，优先检查桨叶裂纹和电机轴承，这两项占炸机原因的一半以上。'))
+    if n_pf + n_fl < 3:
+        tips.append(("样本还太少", "记录不到 3 条，趋势只能当参考。多用几次「记入档案」，建议会更贴合这架飞机。"))
+
+    section("下次怎么改")
+    if tips:
+        for t, b in tips:
+            card(t, b)
+    else:
+        card("暂时没有需要改的", "各项记录都在健康区间，按现在的习惯继续飞。")
+
+    section("多档案对比")
+    rows = []
+    for nm, d in st.session_state.profiles.items():
+        rp = DB.records(nm, "preflights", 500)
+        rf = DB.records(nm, "flights", 500)
+        rows.append({
+            "档案": nm,
+            "机型": d["model"],
+            "累计小时": d["hours"],
+            "起飞评估": len(rp),
+            "可飞率": f"{sum(1 for x in rp if x['level'] == '低风险') / len(rp):.0%}" if rp else "—",
+            "复盘次数": len(rf),
+            "平均异常率": f"{sum(x['anomaly_rate'] for x in rf) / len(rf):.1%}" if rf else "—",
+        })
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    if len(rows) > 1:
+        st.caption("哪架飞机更省心、哪架更容易出状况，一眼能对比出来。")
+
+    with st.expander("数据与备份"):
+        cnt = DB.counts(p["name"])
+        st.markdown(f"当前档案共 {cnt['preflights']} 条起飞评估、{cnt['flights']} 条复盘记录。")
+        if n_pf or n_fl:
+            export = pd.concat([dfp.assign(类型="起飞评估"), dff.assign(类型="飞行复盘")],
+                               ignore_index=True) if n_fl else dfp.assign(类型="起飞评估")
+            st.download_button("导出本档案记录（CSV）",
+                               export.to_csv(index=False).encode("utf-8-sig"),
+                               file_name=f"{p['name']}_使用记录.csv", width="stretch")
+        st.caption("数据库文件 data/dronecare.db；云端容器重建会重置，重要数据请定期导出。")

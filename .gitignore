@@ -1,3 +1,5 @@
 __pycache__/
 .venv/
 shots/
+data/dronecare.db
+data/dronecare.db-*
