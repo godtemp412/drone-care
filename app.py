@@ -34,7 +34,8 @@ CSS = """
 background:radial-gradient(1200px 400px at 15% -40%,#0e7490 0%,transparent 60%),linear-gradient(135deg,#04121f 0%,#08253b 55%,#0b2f45 100%);
 border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,.65);margin-bottom:18px}
 .hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(34,211,238,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.07) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
-.hero-tag{position:relative;display:inline-block;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#67e8f9;border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:6px 10px;margin-bottom:12px}
+.hero-tag{position:relative;display:inline-flex;align-items:center;gap:8px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#67e8f9;border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:5px 11px 5px 5px;margin-bottom:14px}
+.idx{display:inline-flex;align-items:center;justify-content:center;background:#22d3ee;color:#04121f;font-weight:800;border-radius:999px;padding:3px 8px;letter-spacing:.05em}
 .hero h1{position:relative;color:#f0f9ff;font-size:31px;font-weight:700;margin:0 0 8px;letter-spacing:.5px}
 .hero p{position:relative;color:#94a3b8;font-size:14px;margin:0;max-width:820px;line-height:1.7}
 .chips{position:relative;margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
@@ -61,17 +62,26 @@ border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,
 .ring span{font-size:10px;color:#64748b;margin-top:8px;letter-spacing:.14em}
 [data-testid="stSidebar"]{background:linear-gradient(180deg,#04121f,#072032)}
 [data-testid="stSidebar"] *{color:#cbd5e1}
-[data-testid="stSidebar"] .stRadio label{font-size:14px}
+.side-bar{height:6px;border-radius:6px;background:rgba(148,163,184,.25);margin:10px 0 8px;overflow:hidden}
+.side-bar span{display:block;height:6px;background:linear-gradient(90deg,#22d3ee,#14b8a6)}
+[data-testid="stSidebar"] [role="radiogroup"] label{display:flex;align-items:center;padding:8px 10px;border-radius:9px;transition:background .15s}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:rgba(34,211,238,.10)}
+@media (max-width:900px){
+ .hero{padding:18px 18px 16px}
+ .hero h1{font-size:22px;line-height:1.35}
+ .hero p{font-size:13px}
+ .card{padding:13px 14px}
+}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
 
-def hero(tag, title, desc, chips=()):
+def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
     st.markdown(
-        f'<div class="hero"><div class="hero-tag">{tag}</div><h1>{title}</h1>'
-        f'<p>{desc}</p><div class="chips">{chip_html}</div></div>',
+        f'<div class="hero"><div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
+        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -246,20 +256,25 @@ if "profile" not in st.session_state:
 with st.sidebar:
     st.markdown("### 🛰️ DroneCare")
     st.caption("无人机使用管家")
-    page = st.radio("导航", ["我的飞机", "能不能飞", "任务规划", "飞完复盘", "出故障了", "电池台账", "保养计划"],
+    page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检", "电池台账", "保养计划"],
                     label_visibility="collapsed")
     st.divider()
     p = st.session_state.profile
+    bat_left = max(0, 100 - p["cycles"] / 400 * 100)
+    last = st.session_state.get("last_preflight")
+    last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
     st.markdown(
         f'<div class="kv">机型 {p["model"]}<br>官方续航 {p["endurance"]} min<br>'
-        f'电池循环 {p["cycles"]} 次<br>累计 {p["hours"]} h</div>',
+        f'电池循环 {p["cycles"]} 次<br>累计 {p["hours"]} h</div>'
+        f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
+        f'<div class="kv" style="font-size:11px;color:#7dd3fc">{last_txt}</div>',
         unsafe_allow_html=True)
 
 # ================= 1. 我的飞机 =================
-if page == "我的飞机":
-    hero("MY DRONE · 设备档案", "我的飞机，现在是什么状态",
-         "先录入一次设备信息，后面每次起飞前的续航估算、风险判断、保养提醒都会按这架飞机的真实状况来算。",
-         ["健康分", "保养提醒", "剩余寿命"])
+if page == "飞机状态":
+    hero("01", "DEVICE STATUS", "这架飞机，现在还稳不稳",
+         "录一次机型、电池循环和飞行小时，后面每个判断都按这架飞机的真实状态算，不再用通用参数。",
+         ["健康分", "剩余寿命", "下一步"])
 
     p = st.session_state.profile
     health_battery = max(0, min(100, 100 - p["cycles"] / 300 * 100))
@@ -297,9 +312,9 @@ if page == "我的飞机":
         verdict(kind, f'LAST CHECK · {lp["time"]}', f'上次起飞评估：{lp["level"]}',
                 f'{lp["mission"]}｜风速 {lp["wind"]} m/s｜能见度 {lp["vis"]} km。{lp["advice"]}')
     else:
-        card("还没做过起飞评估", "去「能不能飞」填一次当天条件，结论会留在这里，下次打开就能看到上次的判断。")
+        card("还没做过起飞评估", "去「起飞决策」填一次当天条件，结论会留在这里，下次打开就能看到上次的判断。")
 
-    section("接下来该做什么")
+    section("下一步做什么")
     tips = []
     if p["cycles"] >= 150:
         tips.append(("电池接近寿命拐点", f'已循环 {p["cycles"]} 次，容量衰减通常在 200 次后明显加速。建议本月做一次满充满放校准，并开始留意新电池价格。'))
@@ -311,6 +326,14 @@ if page == "我的飞机":
         tips.append(("累计飞行已过 100 小时", "建议检查桨叶更换周期与机臂结构件，超过 100 小时的老化多为隐性裂纹。"))
     for t, b in tips:
         card(t, b)
+
+    with st.expander("术语与口径"):
+        st.markdown(
+            "- **真高**：飞机到其正下方地面的实时垂直距离，楼顶起飞按楼顶算，不是海拔。\n"
+            "- **循环次数**：完整充放电一次算 1 次，部分充电按累计电量折算。厂商通常以 400 次为更换红线。\n"
+            "- **压差**：同一电池各电芯静置电压的最大差值，0.1 V 以内正常。\n"
+            "- **GSD**：地面采样距离，指照片一个像素对应地面多少厘米，越小越清晰。\n"
+            "- **安全单程**：按当前电量与负载算出、并预留 45% 返航余量后，能飞出的单程距离。")
 
     with st.expander("修改设备信息"):
         with st.form("profile_form"):
@@ -334,16 +357,16 @@ if page == "我的飞机":
                 st.rerun()
 
 # ================= 2. 能不能飞 =================
-elif page == "能不能飞":
-    hero("PRE-FLIGHT · 起飞前决策", "这次，到底能不能飞",
-         "把天气、空域、电量和任务填进去，系统会算这架飞机够不够飞完全程，并告诉你风险落在哪一档、该怎么调整。",
-         ["续航估算", "安全航程", "风险评级"])
+elif page == "起飞决策":
+    hero("02", "PRE-FLIGHT", "今天这趟，到底能不能飞",
+         "填当天风、能见度、电量和任务，系统先算够不够飞完，再给能飞、谨慎、别飞的结论和调整办法。",
+         ["续航", "风险", "检查清单"])
 
     p = st.session_state.profile
     left, right = st.columns([1.15, 1])
 
     with left:
-        section("今天要飞什么")
+        section("本次任务")
         a, b, c = st.columns(3)
         mission = a.selectbox("任务类型", ["航拍", "巡检", "测绘", "植保", "物流配送"])
         airspace = b.selectbox("空域性质", ["开放空域", "报备空域", "管控空域"])
@@ -371,7 +394,8 @@ elif page == "能不能飞":
             pass_rate = sum(checks) / len(checks)
 
     # 续航估算
-    pipe, r2, _ = energy_model()
+    with st.spinner("首次加载，正在训练续航模型…"):
+        pipe, r2, _ = energy_model()
     def intensity(load_kg, wind_ms, temp=20.0):
         return float(pipe.predict(pd.DataFrame([{
             "载重_kg": load_kg, "风速_m_s": wind_ms, "气温_℃": temp,
@@ -384,7 +408,8 @@ elif page == "能不能飞":
     safe_range = est_endurance / 60 * p["cruise"] * 0.55
     usable_min = est_endurance * (battery / 100) * 0.8
 
-    risk_clf, risk_acc = risk_model()
+    with st.spinner("正在计算风险…"):
+        risk_clf, risk_acc = risk_model()
     risk_row = pd.DataFrame([{
         "飞行时长_min": dur, "飞行高度_m": height, "飞行速度_m_s": p["cruise"],
         "剩余电量_pct": battery, "风速_m_s": wind, "能见度_km": vis,
@@ -409,28 +434,29 @@ elif page == "能不能飞":
         level = "极高风险"
 
     with right:
-        section("判断结果")
+        section("结论")
         kind, title, msg = RISK_ADVICE[level]
         reasons = []
         if wind >= 8:
-            reasons.append(f"风速 {wind} m/s 已接近该机型抗风上限")
+            reasons.append(f"风速 {wind} m/s 已接近这架飞机的抗风上限")
         if battery <= 35:
-            reasons.append(f"起飞电量仅 {battery}%，扣除返航余量后可用时间很短")
+            reasons.append(f"起飞电量只有 {battery}%，扣掉返航余量后可用时间很短")
         if airspace == "管控空域":
-            reasons.append("管控空域需提前报备，未报备起飞属违规")
+            reasons.append("管控空域要提前报备，没报备就起飞属于违规")
         if height > 120:
             reasons.append(f"计划高度 {height} m 超过 120 m 限高")
         if vis <= 3:
-            reasons.append(f"能见度 {vis} km，视距内判断距离困难")
+            reasons.append(f"能见度 {vis} km，目视很难判断距离")
         if dur > usable_min:
-            reasons.append(f"计划 {dur} min 超过可用 {round(usable_min)} min")
+            reasons.append(f"计划飞 {dur} 分钟，但按当前电量只够 {round(usable_min)} 分钟")
         if pass_rate < 1:
-            reasons.append(f"航前检查有 {len(checks) - sum(checks)} 项未确认")
+            reasons.append(f"航前检查还有 {len(checks) - sum(checks)} 项没确认")
         if not reasons:
             reasons.append("各项条件都在安全范围内")
+        note = ""
         if model_level != level:
-            reasons.insert(0, f"模型原本判为{model_level}，综合电量、时长与空域红线后上调为{level}")
-        verdict(kind, level.upper(), title, msg + " 主要原因：" + "；".join(reasons) + "。")
+            note = f"（模型原本判为{model_level}，已按电量、时长与空域红线上调）"
+        verdict(kind, level.upper(), title, msg + " 判断依据：" + "；".join(reasons) + "。" + note)
         st.session_state.last_preflight = dict(
             level=level, time=date.today().strftime("%m-%d"), mission=mission,
             wind=wind, vis=vis, advice=title)
@@ -440,7 +466,7 @@ elif page == "能不能飞":
         m2.metric("安全单程", f"{safe_range:.1f} km", f"往返约 {safe_range * 2:.1f} km")
         m3.metric("可用时间", f"{usable_min:.0f} min", f"按 {battery}% 电量")
 
-    section("风险概率分布")
+    section("风险构成")
     c1, c2 = st.columns([1.1, 1])
     with c1:
         vals = [prob_map.get(k, 0) for k in rank]
@@ -454,7 +480,7 @@ elif page == "能不能飞":
         st.caption("模型概率只反映历史数据规律；上方结论已叠加电量、时长、空域与检查清单的红线。")
     with c2:
         card("怎么把风险降下来",
-             f"续航不够 → 减载重到 {max(0.0, load - 1):.0f} kg 或缩短到 {min(dur, round(usable_min))} min；"
+             f"续航不够 → 减载重 1 kg，或把时长压到 {min(dur, round(usable_min))} 分钟；"
              f"风太大 → 改到清晨（通常风速最低）；空域受限 → 先报备再飞；"
              f"电量不足 → 回场换电，别赌返航。")
 
@@ -480,9 +506,9 @@ elif page == "能不能飞":
 
 # ================= 3. 任务规划 =================
 elif page == "任务规划":
-    hero("MISSION PLAN · 任务规划", "这块地，几块电池能拍完",
-         "填场地尺寸、飞行高度和重叠率，系统算出每像素精度、航线数、照片张数、总飞行时间和需要几块电池，再判断这块地要不要分段飞。",
-         ["GSD 精度", "航线与照片", "电池预算"])
+    hero("03", "MISSION PLAN", "这块地，要飞几趟才拍完",
+         "填场地和重叠率，算清每像素精度、要拍多少张、飞多久、带几块电池，再决定要不要分段作业。",
+         ["精度", "航线", "电池预算"])
 
     CAMS = {
         "1/2.3 英寸 · 12MP": (6.17, 4000, 3000, 4.5),
@@ -492,7 +518,7 @@ elif page == "任务规划":
     p = st.session_state.profile
     left, right = st.columns([1, 1.15])
     with left:
-        section("场地与相机")
+        section("场地与设备")
         cam = st.selectbox("相机", list(CAMS.keys()), index=2)
         a, b = st.columns(2)
         site_l = a.number_input("场地长 m", 20, 3000, 400, 10)
@@ -502,7 +528,7 @@ elif page == "任务规划":
         front = c.slider("前向重叠 %", 50, 90, 75)
         side = d.slider("侧向重叠 %", 50, 90, 65)
         speed = st.slider("作业速度 m/s", 3.0, 20.0, 8.0, 0.5)
-        st.caption(f"当前机型 {p['model']}，单电可用约 {p['endurance'] * 0.8:.0f} min（按 20% 余量折算）")
+        st.caption(f"当前机型 {p['model']}，留 20% 返航余量后单电可用约 {p['endurance'] * 0.8:.0f} 分钟")
 
     sw, iw, ih, focal = CAMS[cam]
     gsd_m = alt * sw / (focal * iw)
@@ -522,7 +548,7 @@ elif page == "任务规划":
     data_gb = photos * 6 / 1024
 
     with right:
-        section("这次任务要多少资源")
+        section("资源预算")
         hud([("GSD", f"{gsd_cm:.1f} cm/px"), ("LINES", f"{lines}"),
              ("PHOTOS", f"{photos}"), ("TIME", f"{fly_min:.0f} min"), ("BATTERY", f"{batteries} 块")])
         m1, m2 = st.columns(2)
@@ -555,7 +581,7 @@ elif page == "任务规划":
                       yaxis=dict(scaleanchor="x", scaleratio=1), showlegend=False)
     chart(fig, 360)
 
-    section("参数怎么调")
+    section("调参建议")
     c1, c2, c3 = st.columns(3)
     with c1:
         card("想要更清晰", f"目标 2 cm/px 对应高度约 {int(2 / 100 * focal * iw / sw)} m。降高度会让航线变密、照片翻倍。")
@@ -574,12 +600,13 @@ elif page == "任务规划":
     st.download_button("下载任务卡", task_card, file_name="任务规划卡.txt", width="stretch")
 
 # ================= 4. 飞完复盘 =================
-elif page == "飞完复盘":
-    hero("FLIGHT REVIEW · 飞行复盘", "这一趟，飞得怎么样",
-         "上传飞行记录或直接用内置样例，系统会识别你这次属于哪种飞行方式、哪些片段有异常，并给出下次怎么飞更省电的建议。",
-         ["飞行模式识别", "异常片段", "复盘报告"])
+elif page == "飞行复盘":
+    hero("04", "FLIGHT REVIEW", "这一趟，到底飞得怎么样",
+         "上传记录或直接用样例，识别四种飞行方式，标出异常片段，告诉你下次怎么飞更省电。",
+         ["模式识别", "异常片段", "复盘报告"])
 
-    df, feats, sc, km, iso, labels = track_model()
+    with st.spinner("正在识别飞行模式…"):
+        df, feats, sc, km, iso, labels = track_model()
     src = st.radio("数据来源", ["用内置样例（2500 段飞行记录）", "上传我的飞行记录 CSV"],
                    horizontal=True)
     if src.startswith("上传"):
@@ -633,7 +660,7 @@ elif page == "飞完复盘":
         sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
         chart(sca, 330)
 
-    section("这次飞行的四种模式")
+    section("四种飞行模式")
     cols = st.columns(2)
     for i, c in enumerate(prof.index):
         r = prof.loc[c]
@@ -643,7 +670,7 @@ elif page == "飞完复盘":
                  f"悬停 {r['悬停占比']:.0%}｜最长 {r['轨迹长度_km']:.1f} km｜最高 {r['最大高度_m']:.0f} m"
                  f"<br><br>{names[c][1]}")
 
-    section("异常片段：这些地方下次注意")
+    section("异常片段")
     dfx = df[anom].copy()
     if len(dfx):
         dfx["说明"] = dfx.apply(
@@ -657,7 +684,7 @@ elif page == "飞完复盘":
     else:
         st.success("没有检出异常片段，这次飞得很稳。")
 
-    section("复盘结论")
+    section("改进建议")
     hover_share = df["悬停占比"].mean()
     advice = []
     if hover_share > 0.22:
@@ -680,16 +707,17 @@ elif page == "飞完复盘":
     st.download_button("下载复盘报告", report, file_name="飞行复盘报告.txt", width="stretch")
 
 # ================= 4. 出故障了 =================
-elif page == "出故障了":
-    hero("DIAGNOSIS · 故障自检", "好像不太对劲，先别急着送修",
-         "把遥控器上能看到的几个数填进来，系统按真实故障数据判断最可能是什么问题、现在能不能继续飞、大概要花多少钱。",
-         ["故障概率", "处置步骤", "维修预估"])
+elif page == "故障自检":
+    hero("05", "DIAGNOSIS", "哪里不对，先别急着送修",
+         "把遥控器上的读数填进来，按历史故障数据排可能的原因，先判断还能不能飞、要不要送修。",
+         ["原因排序", "处置", "维修费"])
 
-    clf, acc, classes = fault_model()
+    with st.spinner("正在比对故障特征…"):
+        clf, acc, classes = fault_model()
     p = st.session_state.profile
     left, right = st.columns([1, 1.1])
     with left:
-        section("遥控器上能读到的数值")
+        section("读到的数据")
         temp = st.slider("电机温度 ℃", 25, 100, 62, 1, format="%d ℃")
         vib = st.slider("振动幅度 mm/s", 0.0, 8.0, 2.4, 0.1, format="%.1f")
         volt = st.slider("电池电压 V", 3.0, 25.0, 21.2, 0.1, format="%.1f")
@@ -707,7 +735,7 @@ elif page == "出故障了":
     kind, title, steps = FAULT_ADVICE.get(top, ("warn", top, []))
 
     with right:
-        section("判断结果")
+        section("结论")
         if kind == "safe":
             verdict("safe", "HEALTHY", title,
                     f"各项读数都在正常区间，最可能的情况是「{top}」（{pm[top]:.0%}）。按常规航前检查继续使用即可。")
@@ -727,13 +755,13 @@ elif page == "出故障了":
                           xaxis_title="", yaxis_title="", xaxis_range=[0, 1.15], showlegend=False)
         chart(bar, 300)
 
-    section("现在该怎么做")
+    section("处置步骤")
     cols = st.columns(max(1, len(steps)))
     for i, s in enumerate(steps):
         with cols[i % len(cols)]:
             card(f"步骤 {i + 1}", s)
 
-    section("什么情况必须送修")
+    section("送修红线")
     c1, c2, c3 = st.columns(3)
     with c1:
         card("电机", "温度持续高于 85 ℃、空载转动有金属摩擦声、桨叶停转不一致——立刻送修，别自己拆。")
@@ -746,9 +774,9 @@ elif page == "出故障了":
 
 # ================= 6. 电池台账 =================
 elif page == "电池台账":
-    hero("BATTERY LOG · 电池台账", "哪块电池还能飞，哪块该退役",
-         "按大疆保养口径管理多块电池：循环 400 次为更换红线，电芯压差 0.1 V 以内算健康，鼓包直接停用。台账会告诉你下次该用哪块、哪块该做校准。",
-         ["循环计数", "压差判读", "轮换建议"])
+    hero("06", "BATTERY LOG", "哪块电池能用，哪块该退役",
+         "多块电池一起管：循环、压差、外观三项定健康，告诉你下次用哪块、哪块该校准、哪块直接停用。",
+         ["循环", "压差", "轮换"])
 
     if "batteries" not in st.session_state:
         st.session_state.batteries = [
@@ -777,7 +805,8 @@ elif page == "电池台账":
             marker_color=["#ef4444" if c >= 400 else "#f59e0b" if c >= 300 else "#14b8a6" for c in dfb["cycles"]],
             text=dfb["cycles"], textposition="outside"))
         bar.add_hline(y=400, line_dash="dash", line_color="#ef4444",
-                      annotation_text="大疆更换红线 400 次", annotation_position="top left")
+                      annotation_text="厂商更换红线 400 次", annotation_position="top right",
+                      annotation_font_size=11)
         bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
         chart(bar, 320)
     with c2:
@@ -811,7 +840,7 @@ elif page == "电池台账":
                     dict(no=no, cycles=int(cycles), diff=float(diff), look=look))
                 st.rerun()
 
-    section("大疆的保养口径")
+    section("保养与更换口径")
     k1, k2, k3 = st.columns(3)
     with k1:
         card("什么时候保养", "循环每满 100 次，或存放满 6 个月，做一次标准充放电；长期不用存 40%~65%，每 3 个月补一次电。")
@@ -827,9 +856,9 @@ elif page == "电池台账":
 
 # ================= 7. 保养计划 =================
 elif page == "保养计划":
-    hero("CARE PLAN · 保养计划", "什么时候该保养，花多少钱",
-         "按电池循环、飞行小时和机龄自动排出保养节点，避免小问题拖成炸机；顺带算一下一年的维护预算。",
-         ["剩余寿命", "保养节点", "年度预算"])
+    hero("07", "CARE PLAN", "什么时候保养，要花多少钱",
+         "按循环、飞行小时和机龄排出保养节点，再算一年维护预算，别让小问题拖成炸机。",
+         ["排期", "预算", "习惯"])
 
     p = st.session_state.profile
     life_left = max(0, 100 - p["cycles"] / 300 * 100)
@@ -872,7 +901,7 @@ elif page == "保养计划":
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         st.caption("“下次”按上次保养月份推算；改设备档案里的保养月份可重新排期。")
 
-    section("一年大概花多少")
+    section("年度预算")
     battery_cost = 0 if p["cycles"] < 150 else (380 if p["cycles"] < 250 else 780)
     year_cost = battery_cost + 120 + 60 + (200 if p["hours"] > 100 else 0)
     c1, c2, c3 = st.columns(3)
@@ -881,7 +910,7 @@ elif page == "保养计划":
     c3.metric("年度合计", f"{year_cost} 元", "不含炸机维修")
     st.caption("炸机维修通常是保养费用的 5~10 倍，定期保养是最划算的保险。")
 
-    section("延长寿命的四个习惯")
+    section("四个习惯")
     cols = st.columns(4)
     for col, (t, b) in zip(cols, [
         ("电池别满电存放", "长期不用放到 40%~60%，每 3 个月补一次电，避免鼓包。"),
