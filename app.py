@@ -66,11 +66,21 @@ border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,
 .side-bar span{display:block;height:6px;background:linear-gradient(90deg,#22d3ee,#14b8a6)}
 [data-testid="stSidebar"] [role="radiogroup"] label{display:flex;align-items:center;padding:8px 10px;border-radius:9px;transition:background .15s}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:rgba(34,211,238,.10)}
+[data-testid="stElementToolbar"]{display:none!important}
+[data-testid="stDecoration"]{display:none!important}
+.prof-box{background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.25);border-radius:12px;padding:10px 12px;margin:2px 0 10px}
+.prof-box .nm{font-size:13.5px;font-weight:700;color:#e0f2fe}
+.prof-box .mt{font:600 11px/1.7 ui-monospace,monospace;color:#7dd3fc;letter-spacing:.04em}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"]{background:rgba(34,211,238,.08)!important;border:1px solid rgba(34,211,238,.35)!important;border-radius:9px}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input{color:#e0f2fe!important;-webkit-text-fill-color:#e0f2fe!important}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] button svg{fill:#67e8f9!important}
+.legend-note{font-size:12px;color:#64748b;margin:-6px 0 10px}
 @media (max-width:900px){
  .hero{padding:18px 18px 16px}
  .hero h1{font-size:22px;line-height:1.35}
  .hero p{font-size:13px}
  .card{padding:13px 14px}
+ .sec{font-size:15px}
 }
 </style>
 """
@@ -102,14 +112,24 @@ def card(title, body):
     st.markdown(f'<div class="card"><h4>{title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
 
 
-def chart(fig, height=360):
+def chart(fig, height=360, legend=True):
+    has_title = bool(fig.layout.title and fig.layout.title.text)
     fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=44, b=10),
+        height=height,
+        margin=dict(l=8, r=8, t=42 if has_title else 12, b=58 if legend else 12),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#334155", size=12), title_font=dict(size=14),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+        font=dict(color="#334155", size=12), title_font=dict(size=13.5),
+        title=dict(x=0, xanchor="left"),
     )
-    st.plotly_chart(fig, width="stretch")
+    if legend:
+        shown = fig.layout.showlegend if fig.layout.showlegend is not None else True
+        if shown:
+            fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.16, x=0,
+                                          title=None, font=dict(size=11)))
+        fig.update_xaxes(automargin=True)
+        fig.update_yaxes(automargin=True)
+    st.plotly_chart(fig, width="stretch",
+                    config={"displayModeBar": False, "responsive": True})
 
 
 def section(text):
@@ -247,21 +267,65 @@ FAULT_URGENT = {"正常": "无需处理", "电机过热": "高", "电池异常":
                 "信号丢失": "中", "GPS 漂移": "低"}
 
 
-# ---------------- 侧栏 ----------------
-DEFAULT_PROFILE = dict(model="多旋翼", capacity=5000, endurance=34, cruise=12.0,
-                      buy_year=2024, cycles=87, hours=126, last_service=9)
-if "profile" not in st.session_state:
-    st.session_state.profile = dict(DEFAULT_PROFILE)
+# ---------------- 档案 ----------------
+BASE_PROFILE = dict(model="多旋翼", capacity=5000, endurance=34, cruise=12.0,
+                    buy_year=2024, cycles=87, hours=126, last_service=9)
+DEFAULT_BATTERIES = [
+    dict(no="A1", cycles=87, diff=0.03, look="正常"),
+    dict(no="A2", cycles=142, diff=0.06, look="正常"),
+    dict(no="B1", cycles=233, diff=0.12, look="轻微鼓包"),
+]
+MODELS = ["多旋翼", "固定翼", "直升机"]
 
+
+def make_profile(name, **kw):
+    d = dict(BASE_PROFILE)
+    d.update({k: v for k, v in kw.items() if k in BASE_PROFILE})
+    d["name"] = name
+    d["note"] = kw.get("note", "")
+    d["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
+    d["last_preflight"] = None
+    return d
+
+
+if "profiles" not in st.session_state:
+    st.session_state.profiles = {"我的无人机": make_profile("我的无人机")}
+if "active" not in st.session_state or st.session_state.active not in st.session_state.profiles:
+    st.session_state.active = list(st.session_state.profiles)[0]
+st.session_state.profile = st.session_state.profiles[st.session_state.active]
+
+
+def next_profile_name(prefix="新档案"):
+    n, i = prefix, 2
+    while n in st.session_state.profiles:
+        n = f"{prefix} {i}"
+        i += 1
+    return n
+
+
+# ---------------- 侧栏 ----------------
 with st.sidebar:
     st.markdown("### 🛰️ DroneCare")
     st.caption("无人机使用管家")
-    page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检", "电池台账", "保养计划"],
+
+    names = list(st.session_state.profiles)
+    idx = names.index(st.session_state.active) if st.session_state.active in names else 0
+    sel = st.selectbox("当前档案", names, index=idx)
+    if sel != st.session_state.active:
+        st.session_state.active = sel
+        st.rerun()
+    p = st.session_state.profile
+    st.markdown(
+        f'<div class="prof-box"><div class="nm">{p["name"]}</div>'
+        f'<div class="mt">{p["model"]} · {p["endurance"]} min · {p["cycles"]} 循环</div></div>',
+        unsafe_allow_html=True)
+
+    page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检",
+                             "电池台账", "保养计划", "我的档案"],
                     label_visibility="collapsed")
     st.divider()
-    p = st.session_state.profile
     bat_left = max(0, 100 - p["cycles"] / 400 * 100)
-    last = st.session_state.get("last_preflight")
+    last = p.get("last_preflight")
     last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
     st.markdown(
         f'<div class="kv">机型 {p["model"]}<br>官方续航 {p["endurance"]} min<br>'
@@ -306,8 +370,8 @@ if page == "飞机状态":
     hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
          ("AGE", f"{age} 年"), ("HOURS", f'{p["hours"]} h')])
 
-    if "last_preflight" in st.session_state:
-        lp = st.session_state.last_preflight
+    if p.get("last_preflight"):
+        lp = p["last_preflight"]
         kind = {"低风险": "safe", "中风险": "warn", "高风险": "warn", "极高风险": "stop"}[lp["level"]]
         verdict(kind, f'LAST CHECK · {lp["time"]}', f'上次起飞评估：{lp["level"]}',
                 f'{lp["mission"]}｜风速 {lp["wind"]} m/s｜能见度 {lp["vis"]} km。{lp["advice"]}')
@@ -350,10 +414,9 @@ if page == "飞机状态":
             hours = f7.number_input("累计飞行小时", 0, 2000, p["hours"])
             last_service = f8.number_input("上次保养月份", 1, 12, p["last_service"])
             if st.form_submit_button("保存", width="stretch"):
-                st.session_state.profile = dict(
-                    model=model, capacity=int(capacity), endurance=int(endurance),
-                    cruise=float(cruise), buy_year=int(buy_year), cycles=int(cycles),
-                    hours=int(hours), last_service=int(last_service))
+                p.update(model=model, capacity=int(capacity), endurance=int(endurance),
+                         cruise=float(cruise), buy_year=int(buy_year), cycles=int(cycles),
+                         hours=int(hours), last_service=int(last_service))
                 st.rerun()
 
 # ================= 2. 能不能飞 =================
@@ -457,7 +520,7 @@ elif page == "起飞决策":
         if model_level != level:
             note = f"（模型原本判为{model_level}，已按电量、时长与空域红线上调）"
         verdict(kind, level.upper(), title, msg + " 判断依据：" + "；".join(reasons) + "。" + note)
-        st.session_state.last_preflight = dict(
+        p["last_preflight"] = dict(
             level=level, time=date.today().strftime("%m-%d"), mission=mission,
             wind=wind, vis=vis, advice=title)
 
@@ -653,12 +716,12 @@ elif page == "飞行复盘":
                             "异常": np.where(anom, "异常片段", "正常")})
         sca = px.scatter(dfa, x="x", y="y", color="异常",
                          hover_data={"模式": True, "x": False, "y": False},
-                         title="飞行片段分布（红点是异常片段）",
                          color_discrete_map={"正常": "#94a3b8", "异常": "#ef4444"})
         sca.update_traces(marker=dict(size=5, opacity=0.7))
-        sca.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0))
         sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
         chart(sca, 330)
+        st.markdown('<div class="legend-note">每个点是一段飞行记录，红点为异常片段；位置越偏说明这段飞得越不像常规方式。</div>',
+                    unsafe_allow_html=True)
 
     section("四种飞行模式")
     cols = st.columns(2)
@@ -778,12 +841,8 @@ elif page == "电池台账":
          "多块电池一起管：循环、压差、外观三项定健康，告诉你下次用哪块、哪块该校准、哪块直接停用。",
          ["循环", "压差", "轮换"])
 
-    if "batteries" not in st.session_state:
-        st.session_state.batteries = [
-            dict(no="A1", cycles=87, diff=0.03, look="正常"),
-            dict(no="A2", cycles=142, diff=0.06, look="正常"),
-            dict(no="B1", cycles=233, diff=0.12, look="轻微鼓包"),
-        ]
+    if not p.get("batteries"):
+        p["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
 
     def bat_score(b):
         s_cycle = max(0, 100 - b["cycles"] / 400 * 100)
@@ -791,7 +850,7 @@ elif page == "电池台账":
         s_look = {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[b["look"]]
         return round(s_cycle * 0.55 + s_diff * 0.25 + s_look * 0.2)
 
-    dfb = pd.DataFrame(st.session_state.batteries)
+    dfb = pd.DataFrame(p["batteries"])
     dfb["健康分"] = dfb.apply(bat_score, axis=1)
     dfb["状态"] = dfb.apply(
         lambda r: "停用报废" if r["look"] == "鼓包/漏液" or r["diff"] > 0.15 or r["cycles"] >= 400
@@ -836,7 +895,7 @@ elif page == "电池台账":
             diff = f3.number_input("电芯压差 V", 0.0, 0.5, 0.03, 0.01)
             look = f4.selectbox("外观", ["正常", "轻微鼓包", "鼓包/漏液"])
             if st.form_submit_button("加入台账", width="stretch"):
-                st.session_state.batteries.append(
+                p["batteries"].append(
                     dict(no=no, cycles=int(cycles), diff=float(diff), look=look))
                 st.rerun()
 
@@ -924,3 +983,151 @@ elif page == "保养计划":
     st.download_button("下载保养清单",
                        "保养清单\n" + "\n".join(f"- {r['保养项']}（周期 {r['周期']}，{r['下次']}）" for r in rows),
                        file_name="保养清单.txt", width="stretch")
+
+# ================= 8. 我的档案 =================
+elif page == "我的档案":
+    hero("08", "PROFILE HUB", "一个账号，多架飞机各自有档案",
+         "每一架飞机单独记机型、飞行小时、电池和保养月份；出门前选对档案，所有判断都按这一架算。",
+         ["多档案", "一键切换", "导入导出"])
+
+    p = st.session_state.profile
+    names = list(st.session_state.profiles)
+    lp = p.get("last_preflight")
+    st.markdown(
+        f'<div class="card" style="border-left-color:#0f766e">'
+        f'<h4 style="font-size:17px">{p["name"]}</h4>'
+        f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
+        f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
+    hud([("档案", f"{len(names)} 架"), ("累计", f'{p["hours"]} h'),
+         ("循环", f'{p["cycles"]} 次'), ("电池", f'{len(p.get("batteries", []))} 块'),
+         ("上次评估", lp["level"] if lp else "未评估")])
+
+    section("切换档案")
+    st.caption("点一下就切过去，侧栏的选择框也会跟着变；各档案的电池台账和上次评估互不影响。")
+    cols = st.columns(min(4, len(names)))
+    for i, nm in enumerate(names):
+        with cols[i % len(cols)]:
+            on = nm == st.session_state.active
+            if st.button(f"{'● ' if on else ''}{nm}", key=f"sw_{nm}", width="content",
+                         type="primary" if on else "secondary"):
+                if not on:
+                    st.session_state.active = nm
+                    st.rerun()
+
+    section("档案总览")
+    rows = []
+    for nm, d in st.session_state.profiles.items():
+        lp = d.get("last_preflight")
+        rows.append({"档案": nm, "机型": d["model"], "官方续航": f'{d["endurance"]} min',
+                     "累计小时": f'{d["hours"]} h', "电池循环": f'{d["cycles"]} 次',
+                     "电池块数": len(d.get("batteries", [])),
+                     "上次评估": lp["level"] if lp else "未评估"})
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption("手机窄屏下表格可左右滑动查看。")
+
+    section("新建一架飞机")
+    with st.expander("填写新档案", expanded=len(names) == 1):
+        with st.form("create_profile_form"):
+            g1, g2, g3 = st.columns(3)
+            new_name = g1.text_input("档案名称", next_profile_name("我的无人机 2"))
+            new_model = g2.selectbox("机型", MODELS)
+            new_note = g3.text_input("备注", "如：航拍主力 / 备用机")
+            g4, g5, g6 = st.columns(3)
+            new_end = g4.number_input("官方续航 min", 5, 90, 34)
+            new_hours = g5.number_input("累计飞行小时", 0, 2000, 0)
+            new_cycles = g6.number_input("电池循环次数", 0, 500, 0)
+            g7, g8, g9 = st.columns(3)
+            new_cap = g7.number_input("电池容量 mAh", 1000, 30000, 5000, 500)
+            new_cruise = g8.number_input("巡航速度 m/s", 2.0, 30.0, 12.0, 0.5)
+            new_year = g9.number_input("购入年份", 2015, 2026, 2025)
+            new_service = st.slider("上次保养月份", 1, 12, 9)
+            if st.form_submit_button("创建并切换过去", width="stretch", type="primary"):
+                nm = new_name.strip() or next_profile_name()
+                if nm in st.session_state.profiles:
+                    st.error(f"已有名为「{nm}」的档案，换一个名字。")
+                else:
+                    st.session_state.profiles[nm] = make_profile(
+                        nm, model=new_model, note=new_note, endurance=int(new_end),
+                        hours=int(new_hours), cycles=int(new_cycles), capacity=int(new_cap),
+                        cruise=float(new_cruise), buy_year=int(new_year),
+                        last_service=int(new_service))
+                    st.session_state.active = nm
+                    st.success(f"已建立「{nm}」")
+                    st.rerun()
+
+    section("编辑当前档案")
+    with st.expander(f"修改「{p['name']}」的信息"):
+        with st.form("edit_profile_form"):
+            e1, e2, e3 = st.columns(3)
+            ed_name = e1.text_input("档案名称", p["name"])
+            ed_model = e2.selectbox("机型", MODELS, index=MODELS.index(p["model"]))
+            ed_note = e3.text_input("备注", p.get("note", ""))
+            e4, e5, e6 = st.columns(3)
+            ed_end = e4.number_input("官方续航 min", 5, 90, p["endurance"])
+            ed_hours = e5.number_input("累计飞行小时", 0, 2000, p["hours"])
+            ed_cycles = e6.number_input("电池循环次数", 0, 500, p["cycles"])
+            e7, e8, e9 = st.columns(3)
+            ed_cap = e7.number_input("电池容量 mAh", 1000, 30000, p["capacity"], 500)
+            ed_cruise = e8.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
+            ed_year = e9.number_input("购入年份", 2015, 2026, p["buy_year"])
+            ed_service = st.slider("上次保养月份", 1, 12, p["last_service"])
+            if st.form_submit_button("保存修改", width="stretch"):
+                old = p["name"]
+                nm = ed_name.strip() or old
+                if nm != old and nm in st.session_state.profiles:
+                    st.error(f"已有名为「{nm}」的档案。")
+                else:
+                    p.update(model=ed_model, note=ed_note, endurance=int(ed_end),
+                             hours=int(ed_hours), cycles=int(ed_cycles), capacity=int(ed_cap),
+                             cruise=float(ed_cruise), buy_year=int(ed_year),
+                             last_service=int(ed_service), name=nm)
+                    if nm != old:
+                        st.session_state.profiles = {
+                            (nm if k == old else k): v for k, v in st.session_state.profiles.items()}
+                        st.session_state.active = nm
+                    st.success("已保存")
+                    st.rerun()
+
+    section("复制与删除")
+    d1, d2, d3 = st.columns([1, 1, 1.4])
+    if d1.button("复制当前档案", width="stretch"):
+        base = next_profile_name(f'{p["name"]} 副本')
+        cp = {**p, "name": base,
+              "batteries": [dict(b) for b in p.get("batteries", [])],
+              "last_preflight": dict(p["last_preflight"]) if p.get("last_preflight") else None}
+        st.session_state.profiles[base] = cp
+        st.session_state.active = base
+        st.success(f"已复制为「{base}」")
+        st.rerun()
+    if d2.button("删除当前档案", width="stretch", disabled=len(names) <= 1):
+        gone = p["name"]
+        st.session_state.profiles.pop(gone, None)
+        st.session_state.active = list(st.session_state.profiles)[0]
+        st.warning(f"已删除「{gone}」")
+        st.rerun()
+    d3.caption("删除只影响本机这份档案，导出过的备份文件不受影响。")
+
+    section("备份与恢复")
+    import json as _json
+    b1, b2 = st.columns(2)
+    with b1:
+        payload = _json.dumps(st.session_state.profiles, ensure_ascii=False, indent=2)
+        st.download_button("导出全部档案（JSON）", payload,
+                           file_name="DroneCare_档案备份.json", width="stretch")
+    with b2:
+        up = st.file_uploader("导入档案备份", type=["json"], key="import_profiles")
+        if up is not None:
+            try:
+                data = _json.loads(up.read().decode("utf-8"))
+                ok = 0
+                for nm, d in data.items():
+                    if isinstance(d, dict) and "model" in d:
+                        prof_new = make_profile(nm)
+                        prof_new.update({k: v for k, v in d.items() if k in prof_new})
+                        st.session_state.profiles[nm] = prof_new
+                        ok += 1
+                st.success(f"导入 {ok} 份档案，同名档案已覆盖")
+                st.rerun()
+            except Exception as ex:
+                st.error(f"文件解析失败：{ex}")
+    st.caption("云端会话关闭后内存档案会清空，重要数据建议定期导出 JSON 备份。")
