@@ -7,6 +7,7 @@ DroneCare 数据层 · SQLite
 云端（Streamlit Community Cloud）默认写到 data/dronecare.db，容器重建会重置，
 重要数据请用页面里的「导出备份」。
 """
+import json
 import os
 import sqlite3
 from contextlib import closing
@@ -22,6 +23,8 @@ CREATE TABLE IF NOT EXISTS profiles(
     model TEXT, capacity INTEGER, endurance INTEGER, cruise REAL,
     buy_year INTEGER, cycles INTEGER, hours INTEGER, last_service INTEGER,
     note TEXT DEFAULT '',
+    checks TEXT DEFAULT '[]',
+    custom TEXT DEFAULT '[]',
     created_at TEXT, updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS batteries(
@@ -57,6 +60,11 @@ class DB:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._conn()) as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(profiles)")}
+            if "checks" not in cols:
+                c.execute("ALTER TABLE profiles ADD COLUMN checks TEXT DEFAULT '[]'")
+            if "custom" not in cols:
+                c.execute("ALTER TABLE profiles ADD COLUMN custom TEXT DEFAULT '[]'")
             c.commit()
 
     def _conn(self):
@@ -73,6 +81,8 @@ class DB:
         out = {}
         for r in rows:
             d = {k: r[k] for k in ["name"] + PROFILE_COLS}
+            d["checks"] = json.loads(r["checks"] or "[]")
+            d["custom"] = json.loads(r["custom"] or "[]")
             d["batteries"] = [dict(no=b["no"], cycles=b["cycles"], diff=b["diff"], look=b["look"])
                               for b in bats if b["profile"] == r["name"]]
             lp = next((p for p in pfs if p["profile"] == r["name"]), None)
@@ -88,10 +98,13 @@ class DB:
             exist = c.execute("SELECT created_at FROM profiles WHERE name=?", (p["name"],)).fetchone()
             c.execute(
                 "INSERT OR REPLACE INTO profiles(name,model,capacity,endurance,cruise,buy_year,"
-                "cycles,hours,last_service,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                "cycles,hours,last_service,note,checks,custom,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (p["name"], p["model"], p["capacity"], p["endurance"], p["cruise"],
                  p["buy_year"], p["cycles"], p["hours"], p["last_service"],
-                 p.get("note", ""), exist["created_at"] if exist else _now(), _now()))
+                 p.get("note", ""), json.dumps(p.get("checks") or [], ensure_ascii=False),
+                 json.dumps(p.get("custom") or [], ensure_ascii=False),
+                 exist["created_at"] if exist else _now(), _now()))
             c.executemany(
                 "INSERT OR REPLACE INTO batteries(profile,no,cycles,diff,look,updated_at) "
                 "VALUES(?,?,?,?,?,?)",

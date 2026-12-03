@@ -29,6 +29,34 @@ DATA = __import__("pathlib").Path(__file__).parent / "data"
 
 st.set_page_config(page_title="无人机使用管家", page_icon="🛰️", layout="wide")
 
+import base64
+
+
+def _b64(name):
+    p = Path(__file__).parent / "assets" / name
+    try:
+        return base64.b64encode(p.read_bytes()).decode()
+    except Exception:
+        return ""
+
+
+CITY_B64 = _b64("city.jpg")
+RADAR_B64 = _b64("radar.jpg")
+CORE_B64 = _b64("core.jpg")
+HERO_CSS = ""
+if CITY_B64:
+    HERO_CSS += (".hero.bg-city{background-image:linear-gradient(90deg,rgba(4,18,31,.97) 0%,"
+                 "rgba(5,22,34,.90) 44%,rgba(6,25,40,.38) 100%),url('data:image/jpeg;base64,"
+                 + CITY_B64 + "');background-size:cover;background-position:center right}")
+if RADAR_B64:
+    HERO_CSS += (".hero.bg-radar{background-image:linear-gradient(90deg,rgba(4,18,31,.96) 0%,"
+                 "rgba(5,22,34,.86) 44%,rgba(6,25,40,.30) 100%),url('data:image/jpeg;base64,"
+                 + RADAR_B64 + "');background-size:cover;background-position:center right}")
+if CORE_B64:
+    HERO_CSS += (".hero.bg-core{background-image:linear-gradient(90deg,rgba(4,18,31,.96) 0%,"
+                 "rgba(5,22,34,.88) 44%,rgba(6,25,40,.34) 100%),url('data:image/jpeg;base64,"
+                 + CORE_B64 + "');background-size:cover;background-position:center right}")
+
 CYAN = "#22d3ee"
 TEAL = "#0f766e"
 
@@ -80,6 +108,11 @@ border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,
 [data-testid="stSidebar"] [data-testid="stSelectbox"] input{color:#e0f2fe!important;-webkit-text-fill-color:#e0f2fe!important}
 [data-testid="stSidebar"] [data-testid="stSelectbox"] button svg{fill:#67e8f9!important}
 .legend-note{font-size:12px;color:#64748b;margin:-6px 0 10px}
+.chk-hd{display:flex;align-items:center;gap:7px;font:700 11px/1 ui-monospace,monospace;letter-spacing:.14em;color:#0f766e;text-transform:uppercase;margin:14px 0 6px}
+.chk-hd:before{content:"";width:6px;height:6px;background:#22d3ee;border-radius:2px;transform:rotate(45deg)}
+.card{transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(15,23,42,.45)}
+.sec{background:linear-gradient(90deg,rgba(34,211,238,.10),transparent 55%);border-radius:6px}
 @media (max-width:900px){
  .hero{padding:18px 18px 16px}
  .hero h1{font-size:22px;line-height:1.35}
@@ -89,13 +122,18 @@ border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,
 }
 </style>
 """
-st.markdown(CSS, unsafe_allow_html=True)
+st.markdown(CSS.replace("</style>", HERO_CSS + "</style>"), unsafe_allow_html=True)
+
+
+HERO_BG = {"01": "bg-core", "02": "bg-radar", "03": "bg-city", "04": "bg-core",
+           "05": "bg-radar", "06": "bg-core", "07": "bg-city", "08": "bg-city", "09": "bg-core"}
 
 
 def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
+    cls = f'hero {HERO_BG.get(idx, "bg-city")}'
     st.markdown(
-        f'<div class="hero"><div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
+        f'<div class="{cls}"><div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
         f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div></div>',
         unsafe_allow_html=True,
     )
@@ -290,6 +328,8 @@ def make_profile(name, **kw):
     d["note"] = kw.get("note", "")
     d["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
     d["last_preflight"] = None
+    d["checks"] = list(kw.get("checks") or [])
+    d["custom"] = list(kw.get("custom") or [])
     return d
 
 
@@ -320,6 +360,15 @@ def next_profile_name(prefix="新档案"):
         i += 1
     return n
 
+
+CHECK_LIB = {
+    "机身与结构": ["机臂无裂纹、螺丝紧固", "桨叶无裂纹、无缺角", "机身无进水、无形变", "起落架与脚架完好"],
+    "动力与电池": ["电池卡扣锁紧、无鼓包", "电池电压正常、压差 ≤0.1 V", "电机转动顺畅、无异响", "桨叶安装方向正确"],
+    "链路与导航": ["遥控与图传信号正常", "GPS 星数 ≥12、HDOP ≤1.5", "返航点已刷新", "指南针已校准"],
+    "环境与场地": ["起降点平整、周边无人", "净空无高压线、无高大障碍", "风速在机型抗风上限内", "能见度满足目视飞行"],
+    "法规与任务": ["已完成实名登记", "空域已确认或已报备", "航线无禁飞区、无临时管制", "责任保险在有效期"],
+}
+ALL_ITEMS = [i for g in CHECK_LIB.values() for i in g]
 
 # ---------------- 侧栏 ----------------
 with st.sidebar:
@@ -461,18 +510,79 @@ elif page == "起飞决策":
         vis = h.slider("能见度 km", 0.2, 20.0, 8.0, 0.2)
         battery = i.slider("起飞前电量 %", 10, 100, 85)
 
-        with st.expander("航前检查清单（逐项确认）"):
-            checks = [
-                st.checkbox("桨叶无裂纹、螺丝已拧紧", value=True),
-                st.checkbox("电池外观无鼓包、无漏液", value=True),
-                st.checkbox("指南针与 IMU 已校准", value=True),
-                st.checkbox("返航点已刷新、返航高度已设置", value=True),
-                st.checkbox("已确认周边无机场净空区、无临时禁飞", value=True),
-                st.checkbox("实名登记二维码已贴机身", value=True),
-                st.checkbox("视距内飞行、无遮挡", value=True),
-                st.checkbox("风力持续稳定、无阵风预警", value=True),
-            ]
-            pass_rate = sum(checks) / len(checks)
+        with st.expander("航前检查清单（自选项目 · 逐项确认）", expanded=True):
+            quick = ["桨叶无裂纹、无缺角", "电池卡扣锁紧、无鼓包", "返航点已刷新",
+                     "净空无高压线、无高大障碍", "已完成实名登记", "能见度满足目视飞行",
+                     "风速在机型抗风上限内", "GPS 星数 ≥12、HDOP ≤1.5"]
+            default_items = (p.get("checks") or quick) + [c for c in p.get("custom", [])
+                                                          if c not in (p.get("checks") or [])]
+            all_items = ALL_ITEMS + [c for c in p.get("custom", []) if c not in ALL_ITEMS]
+            ver = st.session_state.get("check_ver", 0)
+
+            b1, b2, b3 = st.columns([1, 1, 1])
+            if b1.button("快速 8 项", width="stretch"):
+                p["checks"] = quick
+                st.session_state.check_ver = ver + 1
+                st.rerun()
+            if b2.button("标准 15 项", width="stretch"):
+                p["checks"] = [i for g in CHECK_LIB.values() for i in g[:3]]
+                st.session_state.check_ver = ver + 1
+                st.rerun()
+            if b3.button("全部 20 项", width="stretch"):
+                p["checks"] = list(ALL_ITEMS)
+                st.session_state.check_ver = ver + 1
+                st.rerun()
+
+            picked = st.multiselect(
+                "本次要检查哪些项（可增可减，点右侧 × 移除）", all_items,
+                default=[x for x in default_items if x in all_items],
+                key=f"pick_{ver}", placeholder="选择检查项，或用上方预设")
+            with st.form("add_check_form", clear_on_submit=True):
+                fa, fb = st.columns([3, 1])
+                new_item = fa.text_input("添加自己的检查项", placeholder="例如：机腹下视避障镜头已擦净",
+                                         label_visibility="collapsed")
+                if fb.form_submit_button("加入清单", width="stretch") and new_item.strip():
+                    item = new_item.strip()
+                    if item not in p.get("custom", []):
+                        p["custom"] = list(p.get("custom", [])) + [item]
+                    p["checks"] = list(dict.fromkeys(picked + [item]))
+                    st.session_state.check_ver = ver + 1
+                    st.rerun()
+            if st.button("保存为我的默认清单", width="content"):
+                p["checks"] = list(picked)
+                sync_profile(p)
+                st.success("已保存，下次打开还是这套清单")
+
+            miss = len(picked) - sum(bool(st.session_state.get(f"ck_{i}", True)) for i in picked)
+            done = len(picked) - miss
+            pass_rate = done / len(picked) if picked else 0
+            st.progress(pass_rate, text=f"已确认 {done} / {len(picked)} 项" +
+                        (f"，还有 {miss} 项未确认" if miss else "，全部通过"))
+
+            st.caption("默认视为已确认；发现问题就取消勾选，结论会立刻变。")
+            if st.button("一键全部确认", width="content") and picked:
+                for i in picked:
+                    st.session_state[f"ck_{i}"] = True
+                st.rerun()
+
+            for group, items in CHECK_LIB.items():
+                sel = [i for i in picked if i in items]
+                if sel:
+                    st.markdown(f'<div class="chk-hd">{group}</div>', unsafe_allow_html=True)
+                    cols = st.columns(2)
+                    for k, item in enumerate(sel):
+                        with cols[k % 2]:
+                            st.checkbox(item, value=True, key=f"ck_{item}")
+
+            custom_sel = [i for i in picked if i not in ALL_ITEMS]
+            if custom_sel:
+                st.markdown('<div class="chk-hd">我的自定义项</div>', unsafe_allow_html=True)
+                cols = st.columns(2)
+                for k, item in enumerate(custom_sel):
+                    with cols[k % 2]:
+                        st.checkbox(item, value=True, key=f"ck_{item}")
+            if len(picked) < 6:
+                st.caption("清单少于 6 项，覆盖不全，结论会按「检查不足」处理。")
 
     # 续航估算
     with st.spinner("首次加载，正在训练续航模型…"):
@@ -531,7 +641,7 @@ elif page == "起飞决策":
         if dur > usable_min:
             reasons.append(f"计划飞 {dur} 分钟，但按当前电量只够 {round(usable_min)} 分钟")
         if pass_rate < 1:
-            reasons.append(f"航前检查还有 {len(checks) - sum(checks)} 项没确认")
+            reasons.append(f"航前检查还有 {miss} 项没确认")
         if not reasons:
             reasons.append("各项条件都在安全范围内")
         note = ""

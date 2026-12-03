@@ -65,6 +65,7 @@ streamlit run app.py
 drone_care/
 ├── app.py                 九页应用
 ├── db.py                  SQLite 数据层（档案/电池/评估/复盘）
+├── assets/                科幻视觉素材（hero 背景，构建时压成 base64 内嵌）
 ├── requirements.txt
 ├── .streamlit/config.toml 主题
 ├── data/                  四份数据
@@ -92,3 +93,15 @@ drone_care/
 - 默认 `data/dronecare.db`（SQLite，WAL 不需要额外配置），首次运行自动建表并写入默认档案。
 - 想放到持久卷或本机其它位置：`export DRONECARE_DB=/path/to/dronecare.db`。
 - Streamlit Community Cloud 的容器在重新部署时会被重建，库文件会回到初始状态；档案可用「我的档案 → 导出 JSON」备份，记录可用「使用分析 → 导出 CSV」备份。要真正跨设备持久，需要换成 Supabase/Postgres 这类外部库；`db.py` 的读写接口已经集中在 `DB` 类里，替换这一层即可，页面代码不用改。
+
+## 航前检查清单（02 页）
+
+- 20 个标准检查项分五组：机身与结构、动力与电池、链路与导航、环境与场地、法规与任务。
+- 三档预设：快速 8 项 / 标准 15 项 / 全部 20 项，一键套用。
+- 可增可减：多选框里点 × 移除不需要的项，也可以「加入清单」自定义（如“机腹下视避障镜头已擦净”）。
+- 默认全部视为已确认，发现问题取消勾选，进度条与结论实时变化；检查项不足 6 条会提示覆盖不全。
+- 「保存为我的默认清单」按档案存进 SQLite（`profiles.checks` / `profiles.custom`），换设备重新登录也还在。
+
+## 视觉素材
+
+`assets/city.jpg`（夜航城市）、`radar.jpg`（全息气象）、`core.jpg`（数据核心）为 AI 生成的科幻风格宽幅图，`app.py` 启动时转 base64 注入 CSS，作为各页 hero 的背景，左侧用深色渐变保证文字可读。
