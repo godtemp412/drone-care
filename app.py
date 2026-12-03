@@ -1,0 +1,705 @@
+"""
+无人机使用管家 · DroneCare
+从"买回来怎么用"出发：起飞前判断能不能飞、飞完看飞得怎么样、出问题知道怎么处理、长期知道什么时候保养。
+
+运行：streamlit run app.py
+"""
+from datetime import date
+
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+from sklearn.cluster import KMeans
+from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
+from sklearn.ensemble import IsolationForest, RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+DATA = __import__("pathlib").Path(__file__).parent / "data"
+
+st.set_page_config(page_title="无人机使用管家", page_icon="🛰️", layout="wide")
+
+CYAN = "#22d3ee"
+TEAL = "#0f766e"
+
+CSS = """
+<style>
+.block-container{padding-top:1.4rem;max-width:1280px}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 30px 24px;
+background:radial-gradient(1200px 400px at 15% -40%,#0e7490 0%,transparent 60%),linear-gradient(135deg,#04121f 0%,#08253b 55%,#0b2f45 100%);
+border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,.65);margin-bottom:18px}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(34,211,238,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.07) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.hero-tag{position:relative;display:inline-block;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#67e8f9;border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:6px 10px;margin-bottom:12px}
+.hero h1{position:relative;color:#f0f9ff;font-size:31px;font-weight:700;margin:0 0 8px;letter-spacing:.5px}
+.hero p{position:relative;color:#94a3b8;font-size:14px;margin:0;max-width:820px;line-height:1.7}
+.chips{position:relative;margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:600 11.5px/1 ui-monospace,monospace;color:#a5f3fc;background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.25);padding:7px 11px;border-radius:8px}
+.hud{display:flex;gap:10px;flex-wrap:wrap;background:#061a29;border:1px solid rgba(34,211,238,.22);border-radius:12px;padding:12px 14px;margin:4px 0 18px}
+.hud div{font:600 12px/1.5 ui-monospace,monospace;color:#7dd3fc;letter-spacing:.06em}
+.hud b{color:#e0f2fe}
+.card{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #22d3ee;border-radius:14px;padding:16px 18px;box-shadow:0 6px 18px -14px rgba(15,23,42,.35);margin-bottom:12px}
+.card h4{margin:0 0 6px;font-size:14.5px;color:#0f172a}
+.card p{margin:0;font-size:13px;color:#475569;line-height:1.7}
+.verdict{border-radius:14px;padding:18px 22px;margin:6px 0 18px;border:1px solid}
+.v-safe{background:linear-gradient(90deg,#ecfdf5,#f0fdfa);border-color:#99f6e4}
+.v-warn{background:linear-gradient(90deg,#fffbeb,#fefce8);border-color:#fde68a}
+.v-stop{background:linear-gradient(90deg,#fef2f2,#fff1f2);border-color:#fecaca}
+.verdict .lv{font:700 11px/1 ui-monospace,monospace;letter-spacing:.16em;margin-bottom:8px}
+.v-safe .lv{color:#0f766e}.v-warn .lv{color:#b45309}.v-stop .lv{color:#b91c1c}
+.verdict h3{margin:0 0 6px;font-size:19px;color:#0f172a}
+.verdict p{margin:0;font-size:13.5px;color:#334155;line-height:1.7}
+.sec{font-size:16px;font-weight:700;color:#0f172a;border-left:4px solid #22d3ee;padding-left:10px;margin:22px 0 12px}
+.kv{font:600 12px/1.9 ui-monospace,monospace;color:#64748b}
+.ring{width:190px;height:190px;border-radius:50%;background:conic-gradient(#22d3ee calc(var(--p)*1%),#e2e8f0 0);display:flex;align-items:center;justify-content:center;margin:10px auto 4px;box-shadow:inset 0 0 0 1px rgba(15,118,110,.12)}
+.ring .in{width:136px;height:136px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 10px -6px rgba(15,23,42,.3)}
+.ring b{font:700 32px/1 ui-monospace,monospace;color:#0f172a}
+.ring span{font-size:10px;color:#64748b;margin-top:8px;letter-spacing:.14em}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#04121f,#072032)}
+[data-testid="stSidebar"] *{color:#cbd5e1}
+[data-testid="stSidebar"] .stRadio label{font-size:14px}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+
+def hero(tag, title, desc, chips=()):
+    chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
+    st.markdown(
+        f'<div class="hero"><div class="hero-tag">{tag}</div><h1>{title}</h1>'
+        f'<p>{desc}</p><div class="chips">{chip_html}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def hud(items):
+    inner = "".join(f"<div>{k} <b>{v}</b></div>" for k, v in items)
+    st.markdown(f'<div class="hud">{inner}</div>', unsafe_allow_html=True)
+
+
+def verdict(kind, level, title, msg):
+    st.markdown(
+        f'<div class="verdict v-{kind}"><div class="lv">{level}</div><h3>{title}</h3><p>{msg}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def card(title, body):
+    st.markdown(f'<div class="card"><h4>{title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
+
+
+def chart(fig, height=360):
+    fig.update_layout(
+        height=height, margin=dict(l=10, r=10, t=44, b=10),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#334155", size=12), title_font=dict(size=14),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+    )
+    st.plotly_chart(fig, width="stretch")
+
+
+def section(text):
+    st.markdown(f'<div class="sec">{text}</div>', unsafe_allow_html=True)
+
+
+# ---------------- 数据 ----------------
+@st.cache_data
+def load_fuel():
+    return pd.read_csv(DATA / "01_fuel.csv", encoding="utf-8-sig")
+
+
+@st.cache_data
+def load_risk():
+    return pd.read_csv(DATA / "02_risk.csv", encoding="utf-8-sig")
+
+
+@st.cache_data
+def load_track():
+    return pd.read_csv(DATA / "03_track.csv", encoding="utf-8-sig")
+
+
+@st.cache_data
+def load_fault():
+    return pd.read_csv(DATA / "04_fault.csv", encoding="utf-8-sig")
+
+
+# ---------------- 模型 ----------------
+@st.cache_resource
+def energy_model():
+    """每公里能耗强度模型：载重、风速、气温、机型、天气 -> L/km"""
+    df = load_fuel()
+    df = df[df["飞行距离_km"] > 0].copy()
+    df["强度"] = df["油耗_L"] / df["飞行距离_km"]
+    X = df[["载重_kg", "风速_m_s", "气温_℃", "机型", "天气"]]
+    y = df["强度"]
+    prep = ColumnTransformer([
+        ("num", SimpleImputer(strategy="median"), ["载重_kg", "风速_m_s", "气温_℃"]),
+        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), ["机型", "天气"]),
+    ])
+    pipe = Pipeline([("prep", prep), ("lr", LinearRegression())])
+    pipe.fit(X, y)
+    r2 = pipe.score(X, y)
+    base = pipe.predict(pd.DataFrame([{
+        "载重_kg": 5.0, "风速_m_s": 3.0, "气温_℃": 20.0,
+        "机型": df["机型"].iloc[0], "天气": "晴"}])).mean()
+    return pipe, float(r2), float(base)
+
+
+@st.cache_resource
+def risk_model():
+    df = load_risk()
+    num = ["飞行时长_min", "飞行高度_m", "飞行速度_m_s", "剩余电量_pct", "风速_m_s", "能见度_km"]
+    cat = ["时段", "无人机型号", "任务类型", "空域类型"]
+    X, y = df[num + cat], df["风险等级"]
+    prep = ColumnTransformer([
+        ("num", SimpleImputer(strategy="median"), num),
+        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat),
+    ])
+    clf = Pipeline([("prep", prep), (
+        "rf", RandomForestClassifier(n_estimators=300, max_depth=12,
+                                     random_state=42, class_weight="balanced"))])
+    clf.fit(X, y)
+    return clf, float(clf.score(X, y))
+
+
+@st.cache_resource
+def track_model():
+    df = load_track()
+    feats = ["轨迹长度_km", "平均速度_m_s", "最大高度_m", "转弯次数", "悬停占比", "轨迹直线度"]
+    df[feats] = df[feats].apply(pd.to_numeric, errors="coerce")
+    df[feats] = df[feats].fillna(df[feats].median())
+    sc = StandardScaler().fit(df[feats])
+    z = sc.transform(df[feats])
+    km = KMeans(n_clusters=4, n_init=10, random_state=42).fit(z)
+    iso = IsolationForest(n_estimators=200, contamination=0.05, random_state=42).fit(z)
+    labels = km.predict(z)
+    return df, feats, sc, km, iso, labels
+
+
+@st.cache_resource
+def fault_model():
+    df = load_fault()
+    num = ["电机温度_℃", "振动幅度_mm_s", "电池电压_V", "信号强度_dBm", "GPS精度_m"]
+    cat = ["巡检环境", "机龄"]
+    X, y = df[num + cat], df["故障类型"]
+    prep = ColumnTransformer([
+        ("num", SimpleImputer(strategy="median"), num),
+        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat),
+    ])
+    clf = Pipeline([("prep", prep), (
+        "rf", RandomForestClassifier(n_estimators=300, max_depth=14,
+                                     random_state=42, class_weight="balanced"))])
+    clf.fit(X, y)
+    return clf, float(clf.score(X, y)), list(clf.classes_)
+
+
+def name_patterns(df, labels, feats):
+    """给 4 个簇分配互不重复的用户语言标签"""
+    prof = df.assign(簇=labels).groupby("簇")[feats].mean()
+    rest = list(prof.index)
+    names = {}
+    pick = prof.loc[rest, "悬停占比"].idxmax()
+    names[pick] = ("定点悬停拍摄", "长时间原地取景，风大时耗电明显，拍摄完尽快走")
+    rest.remove(pick)
+    pick = prof.loc[rest, "轨迹长度_km"].idxmax()
+    names[pick] = ("长距离转场", "一口气飞很远，返航电量要按 40% 以上留")
+    rest.remove(pick)
+    pick = prof.loc[rest, "转弯次数"].idxmax()
+    names[pick] = ("近距离机动", "拐弯多、速度低，多在建筑或人群附近穿行")
+    rest.remove(pick)
+    if rest:
+        names[rest[0]] = ("常规巡航", "平稳直线飞行，最省电的飞法")
+    return prof, names
+
+
+# ---------------- 建议库 ----------------
+RISK_ADVICE = {
+    "低风险": ("safe", "条件良好，可以按计划起飞", "当前高度、风速、能见度都在舒适区。起飞后每 5 分钟看一次电量，低于 30% 开始返航。"),
+    "中风险": ("warn", "可以飞，但要收着飞", "建议把高度降到 80 m 以内、把计划时长缩短 20%，全程保持视距内，风速超过 8 m/s 立即收机。"),
+    "高风险": ("warn", "不建议按原计划飞", "先降高度、减时长、换开阔场地；如果任务必须完成，改为分段作业，每段结束回场换电。"),
+    "极高风险": ("stop", "现在不要起飞", "风速、电量或空域条件已经越过安全线。改期是最省钱的选择，炸机维修远高于一次改期。"),
+}
+
+FAULT_ADVICE = {
+    "正常": ("safe", "各项指标正常", ["按常规航前检查执行即可", "连续 3 次自检正常可放心飞"]),
+    "电机过热": ("stop", "电机过热，立即降落", ["马上降落并切断动力，不要用手直接摸电机", "冷却 20 分钟后空载试转，听是否有异响", "反复出现过热需送检修，检查轴承与电调"]),
+    "电池异常": ("stop", "电池异常，停止使用", ["立即降落，远离可燃物放置", "静置 30 分钟测单节电压，压差 >0.15 V 即报废", "鼓包、异味一律不再充电"]),
+    "信号丢失": ("warn", "信号链路不稳", ["检查天线朝向与遮挡，升高 10~20 m 试试", "关闭附近 2.4G 干扰源（路由器、图传中继）", "频繁丢图传需检查馈线接头"]),
+    "GPS 漂移": ("warn", "定位精度下降", ["等 2 分钟让星历收敛，HDOP 降到 1.5 以下再飞", "远离金属屋面与高压线", "校准指南针后再起飞"]),
+}
+FAULT_COST = {"正常": "0 元", "电机过热": "280 ~ 600 元", "电池异常": "400 ~ 900 元",
+              "信号丢失": "0 ~ 150 元（多为排查）", "GPS 漂移": "0 ~ 150 元（校准为主）"}
+FAULT_URGENT = {"正常": "无需处理", "电机过热": "高", "电池异常": "高",
+                "信号丢失": "中", "GPS 漂移": "低"}
+
+
+# ---------------- 侧栏 ----------------
+DEFAULT_PROFILE = dict(model="多旋翼", capacity=5000, endurance=34, cruise=12.0,
+                      buy_year=2024, cycles=87, hours=126, last_service=9)
+if "profile" not in st.session_state:
+    st.session_state.profile = dict(DEFAULT_PROFILE)
+
+with st.sidebar:
+    st.markdown("### 🛰️ DroneCare")
+    st.caption("无人机使用管家")
+    page = st.radio("导航", ["我的飞机", "能不能飞", "飞完复盘", "出故障了", "保养计划"],
+                    label_visibility="collapsed")
+    st.divider()
+    p = st.session_state.profile
+    st.markdown(
+        f'<div class="kv">机型 {p["model"]}<br>官方续航 {p["endurance"]} min<br>'
+        f'电池循环 {p["cycles"]} 次<br>累计 {p["hours"]} h</div>',
+        unsafe_allow_html=True)
+
+# ================= 1. 我的飞机 =================
+if page == "我的飞机":
+    hero("MY DRONE · 设备档案", "我的飞机，现在是什么状态",
+         "先录入一次设备信息，后面每次起飞前的续航估算、风险判断、保养提醒都会按这架飞机的真实状况来算。",
+         ["健康分", "保养提醒", "剩余寿命"])
+
+    p = st.session_state.profile
+    health_battery = max(0, min(100, 100 - p["cycles"] / 300 * 100))
+    age = max(0, date.today().year - p["buy_year"])
+    health_age = max(10, 100 - age * 12)
+    health_hours = max(0, min(100, 100 - p["hours"] / 600 * 100))
+    since_service = (date.today().month - p["last_service"]) % 12
+    health_service = max(10, 100 - since_service * 10)
+    health = round(health_battery * 0.42 + health_age * 0.2 + health_hours * 0.2 + health_service * 0.18)
+
+    c1, c2 = st.columns([1, 1.25])
+    with c1:
+        st.markdown(
+            f'<div class="ring" style="--p:{health}"><div class="in">'
+            f'<b>{health}</b><span>HEALTH / 100</span></div></div>',
+            unsafe_allow_html=True)
+        st.caption("电池、机龄、使用强度、保养四项加权，低于 60 建议做一次全面检查。")
+    with c2:
+        parts = pd.DataFrame({
+            "维度": ["电池", "机龄", "使用强度", "保养", "综合"],
+            "得分": [health_battery, health_age, health_hours, health_service, health]})
+        bar = px.bar(parts, x="得分", y="维度", orientation="h", text="得分",
+                     color="得分", color_continuous_scale=["#fca5a5", "#fcd34d", "#5eead4"],
+                     range_color=[0, 100], title="健康分构成")
+        bar.update_traces(texttemplate="%{text:.0f}", textposition="outside")
+        bar.update_layout(coloraxis_showscale=False, yaxis_title="", xaxis_range=[0, 112])
+        chart(bar, 300)
+
+    hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
+         ("AGE", f"{age} 年"), ("HOURS", f'{p["hours"]} h')])
+
+    section("接下来该做什么")
+    tips = []
+    if p["cycles"] >= 150:
+        tips.append(("电池接近寿命拐点", f'已循环 {p["cycles"]} 次，容量衰减通常在 200 次后明显加速。建议本月做一次满充满放校准，并开始留意新电池价格。'))
+    else:
+        tips.append(("电池状态良好", f'循环 {p["cycles"]} 次，按每周 2 次估算还能用约 {(300 - p["cycles"]) // 2} 周。避免满电长期存放。'))
+    if (date.today().month - p["last_service"]) % 12 >= 4:
+        tips.append(("该做一次保养了", f'距上次保养约 {(date.today().month - p["last_service"]) % 12} 个月。重点检查桨叶裂纹、电机轴承、机身螺丝。'))
+    if p["hours"] >= 100:
+        tips.append(("累计飞行已过 100 小时", "建议检查桨叶更换周期与机臂结构件，超过 100 小时的老化多为隐性裂纹。"))
+    for t, b in tips:
+        card(t, b)
+
+    with st.expander("修改设备信息"):
+        with st.form("profile_form"):
+            f1, f2, f3 = st.columns(3)
+            model = f1.selectbox("机型", ["多旋翼", "固定翼", "直升机"],
+                                 index=["多旋翼", "固定翼", "直升机"].index(p["model"]))
+            capacity = f2.number_input("电池容量 mAh", 1000, 30000, p["capacity"], 500)
+            endurance = f3.number_input("官方续航 min", 5, 90, p["endurance"])
+            f4, f5, f6 = st.columns(3)
+            cruise = f4.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
+            buy_year = f5.number_input("购入年份", 2015, 2026, p["buy_year"])
+            cycles = f6.number_input("电池循环次数", 0, 500, p["cycles"])
+            f7, f8, _ = st.columns(3)
+            hours = f7.number_input("累计飞行小时", 0, 2000, p["hours"])
+            last_service = f8.number_input("上次保养月份", 1, 12, p["last_service"])
+            if st.form_submit_button("保存", width="stretch"):
+                st.session_state.profile = dict(
+                    model=model, capacity=int(capacity), endurance=int(endurance),
+                    cruise=float(cruise), buy_year=int(buy_year), cycles=int(cycles),
+                    hours=int(hours), last_service=int(last_service))
+                st.rerun()
+
+# ================= 2. 能不能飞 =================
+elif page == "能不能飞":
+    hero("PRE-FLIGHT · 起飞前决策", "这次，到底能不能飞",
+         "把天气、空域、电量和任务填进去，系统会算这架飞机够不够飞完全程，并告诉你风险落在哪一档、该怎么调整。",
+         ["续航估算", "安全航程", "风险评级"])
+
+    p = st.session_state.profile
+    left, right = st.columns([1.15, 1])
+
+    with left:
+        section("今天要飞什么")
+        a, b, c = st.columns(3)
+        mission = a.selectbox("任务类型", ["航拍", "巡检", "测绘", "植保", "物流配送"])
+        airspace = b.selectbox("空域性质", ["开放空域", "报备空域", "管控空域"])
+        period = c.selectbox("时段", ["清晨", "上午", "中午", "下午", "傍晚", "夜间"])
+        d, e, f = st.columns(3)
+        dur = d.slider("计划飞行时长 min", 5, 90, 25)
+        height = e.slider("计划飞行高度 m", 10, 400, 80)
+        load = f.slider("挂载重量 kg", 0, 20, 2)
+        g, h, i = st.columns(3)
+        wind = g.slider("风速 m/s", 0.0, 15.0, 4.0, 0.5)
+        vis = h.slider("能见度 km", 0.2, 20.0, 8.0, 0.2)
+        battery = i.slider("起飞前电量 %", 10, 100, 85)
+
+        with st.expander("航前检查清单（逐项确认）"):
+            checks = [
+                st.checkbox("桨叶无裂纹、螺丝已拧紧", value=True),
+                st.checkbox("电池外观无鼓包、无漏液", value=True),
+                st.checkbox("指南针与 IMU 已校准", value=True),
+                st.checkbox("返航点已刷新、返航高度已设置", value=True),
+                st.checkbox("已确认周边无机场净空区、无临时禁飞", value=True),
+                st.checkbox("实名登记二维码已贴机身", value=True),
+                st.checkbox("视距内飞行、无遮挡", value=True),
+                st.checkbox("风力持续稳定、无阵风预警", value=True),
+            ]
+            pass_rate = sum(checks) / len(checks)
+
+    # 续航估算
+    pipe, r2, _ = energy_model()
+    def intensity(load_kg, wind_ms, temp=20.0):
+        return float(pipe.predict(pd.DataFrame([{
+            "载重_kg": load_kg, "风速_m_s": wind_ms, "气温_℃": temp,
+            "机型": p["model"], "天气": "晴"}])).mean())
+
+    base_i = intensity(5.0, 3.0)
+    cur_i = intensity(load, wind)
+    ratio = max(0.5, min(2.5, cur_i / base_i))
+    est_endurance = max(4, p["endurance"] * (1 / ratio))
+    safe_range = est_endurance / 60 * p["cruise"] * 0.55
+    usable_min = est_endurance * (battery / 100) * 0.8
+
+    risk_clf, risk_acc = risk_model()
+    risk_row = pd.DataFrame([{
+        "飞行时长_min": dur, "飞行高度_m": height, "飞行速度_m_s": p["cruise"],
+        "剩余电量_pct": battery, "风速_m_s": wind, "能见度_km": vis,
+        "时段": period, "无人机型号": p["model"], "任务类型": mission,
+        "空域类型": airspace}])
+    proba = risk_clf.predict_proba(risk_row)[0]
+    classes = list(risk_clf.classes_)
+    rank = ["低风险", "中风险", "高风险", "极高风险"]
+    prob_map = {c: float(pr) for c, pr in zip(classes, proba)}
+    level = max(prob_map, key=prob_map.get)
+
+    # 硬性红线覆盖模型判断
+    hard_stop = airspace == "管控空域" or wind >= 10 or battery <= 25 or vis <= 1.0
+    if dur > usable_min and rank.index(level) < 1:
+        level = "中风险"
+    if dur > usable_min * 1.4 and rank.index(level) < 2:
+        level = "高风险"
+    if pass_rate < 0.75 and rank.index(level) < 2:
+        level = "高风险"
+    if hard_stop:
+        level = "极高风险"
+
+    with right:
+        section("判断结果")
+        kind, title, msg = RISK_ADVICE[level]
+        reasons = []
+        if wind >= 8:
+            reasons.append(f"风速 {wind} m/s 已接近该机型抗风上限")
+        if battery <= 35:
+            reasons.append(f"起飞电量仅 {battery}%，扣除返航余量后可用时间很短")
+        if airspace == "管控空域":
+            reasons.append("管控空域需提前报备，未报备起飞属违规")
+        if height > 120:
+            reasons.append(f"计划高度 {height} m 超过 120 m 限高")
+        if vis <= 3:
+            reasons.append(f"能见度 {vis} km，视距内判断距离困难")
+        if dur > usable_min:
+            reasons.append(f"计划 {dur} min 超过可用 {round(usable_min)} min")
+        if pass_rate < 1:
+            reasons.append(f"航前检查有 {len(checks) - sum(checks)} 项未确认")
+        if not reasons:
+            reasons.append("各项条件都在安全范围内")
+        verdict(kind, level.upper(), title, msg + " 主要原因：" + "；".join(reasons) + "。")
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("预计续航", f"{est_endurance:.0f} min", f"负载系数 {ratio:.2f}")
+        m2.metric("安全单程", f"{safe_range:.1f} km", f"往返约 {safe_range * 2:.1f} km")
+        m3.metric("可用时间", f"{usable_min:.0f} min", f"按 {battery}% 电量")
+
+    section("风险概率分布")
+    c1, c2 = st.columns([1.1, 1])
+    with c1:
+        vals = [prob_map.get(k, 0) for k in rank]
+        bar = go.Figure(go.Bar(
+            x=rank, y=vals,
+            marker_color=["#14b8a6", "#f59e0b", "#f97316", "#ef4444"],
+            text=[f"{v:.0%}" for v in vals], textposition="outside"))
+        bar.update_layout(title="模型给出的四档概率", showlegend=False,
+                          yaxis_tickformat=".0%", xaxis_title="", yaxis_title="")
+        chart(bar, 320)
+        st.caption("模型概率只反映历史数据规律；上方结论已叠加电量、时长、空域与检查清单的红线。")
+    with c2:
+        card("怎么把风险降下来",
+             f"续航不够 → 减载重到 {max(0.0, load - 1):.0f} kg 或缩短到 {min(dur, round(usable_min))} min；"
+             f"风太大 → 改到清晨（通常风速最低）；空域受限 → 先报备再飞；"
+             f"电量不足 → 回场换电，别赌返航。")
+
+    section("法规与安全底线")
+    r1, r2, r3 = st.columns(3)
+    with r1:
+        card("实名与标识", "250 g 以上必须实名登记，机身张贴登记二维码；未登记飞行属违规。")
+    with r2:
+        card("高度与视距", "原则上不超过 120 m，全程保持视距内；夜间飞行需开启航行灯并确认当地规定。")
+    with r3:
+        card("禁飞与净空", "机场净空区、军事管理区、重要设施周边禁飞；临时管控以当地公告为准。")
+
+    brief = f"""无人机飞行前简报
+机型：{p['model']}｜电池循环 {p['cycles']} 次｜累计 {p['hours']} h
+任务：{mission}｜空域：{airspace}｜时段：{period}
+计划：{dur} min / {height} m / 挂载 {load} kg
+条件：风速 {wind} m/s｜能见度 {vis} km｜电量 {battery}%
+结论：{level} — {title}
+预计续航 {est_endurance:.0f} min，安全航程 {safe_range:.1f} km，可用 {usable_min:.0f} min
+原因：{'；'.join(reasons)}
+"""
+    st.download_button("下载这份起飞前简报", brief, file_name="飞行前简报.txt", width="stretch")
+
+# ================= 3. 飞完复盘 =================
+elif page == "飞完复盘":
+    hero("FLIGHT REVIEW · 飞行复盘", "这一趟，飞得怎么样",
+         "上传飞行记录或直接用内置样例，系统会识别你这次属于哪种飞行方式、哪些片段有异常，并给出下次怎么飞更省电的建议。",
+         ["飞行模式识别", "异常片段", "复盘报告"])
+
+    df, feats, sc, km, iso, labels = track_model()
+    src = st.radio("数据来源", ["用内置样例（2500 段飞行记录）", "上传我的飞行记录 CSV"],
+                   horizontal=True)
+    if src.startswith("上传"):
+        up = st.file_uploader("CSV 需包含：" + "、".join(feats), type=["csv"])
+        if up is not None:
+            try:
+                df = pd.read_csv(up, encoding="utf-8-sig")
+                df = df[feats].dropna()
+                if len(df) < 20:
+                    st.error("至少需要 20 条记录才能分析")
+                    st.stop()
+                z = sc.transform(df[feats])
+                labels = km.predict(z)
+                iso = IsolationForest(n_estimators=200, contamination=0.05, random_state=42).fit(z)
+            except Exception as ex:
+                st.error(f"读取失败：{ex}")
+                st.stop()
+        else:
+            st.info("等待上传，先展示内置样例的分析结果。")
+
+    df = df.reset_index(drop=True)
+    df["簇"] = labels
+    prof, names = name_patterns(df, labels, feats)
+    anom = iso.predict(sc.transform(df[feats])) == -1
+    anom_rate = anom.mean()
+
+    hud([("SEGMENTS", f"{len(df)}"), ("PATTERNS", "4 类"),
+         ("ANOMALY", f"{anom_rate:.1%}"), ("MODEL", "KMeans + iForest")])
+
+    c1, c2 = st.columns([1, 1.15])
+    with c1:
+        cnt = df["簇"].value_counts().sort_index()
+        dfc = pd.DataFrame({"簇": cnt.index, "片段数": cnt.values,
+                            "模式": [names[i][0] for i in cnt.index]})
+        pie = px.pie(dfc, names="模式", values="片段数", hole=0.55,
+                     color="模式", title="这次飞行的时间都花在哪",
+                     color_discrete_sequence=["#0f766e", "#22d3ee", "#7dd3fc", "#f59e0b"])
+        pie.update_traces(textinfo="percent+label", showlegend=False)
+        chart(pie, 330)
+    with c2:
+        pca = PCA(n_components=2, random_state=42).fit_transform(sc.transform(df[feats]))
+        dfa = pd.DataFrame({"x": pca[:, 0], "y": pca[:, 1],
+                            "模式": [names[c][0] for c in labels],
+                            "异常": np.where(anom, "异常片段", "正常")})
+        sca = px.scatter(dfa, x="x", y="y", color="异常",
+                         hover_data={"模式": True, "x": False, "y": False},
+                         title="飞行片段分布（红点是异常片段）",
+                         color_discrete_map={"正常": "#94a3b8", "异常": "#ef4444"})
+        sca.update_traces(marker=dict(size=5, opacity=0.7))
+        sca.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0))
+        sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
+        chart(sca, 330)
+
+    section("这次飞行的四种模式")
+    cols = st.columns(2)
+    for i, c in enumerate(prof.index):
+        r = prof.loc[c]
+        with cols[i % 2]:
+            card(names[c][0],
+                 f"片段 {int((labels == c).sum())} 段｜平均 {r['平均速度_m_s']:.1f} m/s｜"
+                 f"悬停 {r['悬停占比']:.0%}｜最长 {r['轨迹长度_km']:.1f} km｜最高 {r['最大高度_m']:.0f} m"
+                 f"<br><br>{names[c][1]}")
+
+    section("异常片段：这些地方下次注意")
+    dfx = df[anom].copy()
+    if len(dfx):
+        dfx["说明"] = dfx.apply(
+            lambda r: "悬停过久，电池消耗偏快" if r["悬停占比"] > 0.3 else
+            ("高度异常，注意净空与限高" if r["最大高度_m"] > df["最大高度_m"].quantile(0.95) else
+             ("航迹弯曲，可能有绕飞或干扰" if r["轨迹直线度"] < df["轨迹直线度"].quantile(0.1) else
+              "速度突变，操作偏急")), axis=1)
+        show = dfx[feats + ["说明"]].head(12)
+        st.dataframe(show, width="stretch", hide_index=True)
+        st.caption(f"共筛出 {len(dfx)} 段异常（{anom_rate:.1%}），占比较高说明这次飞行整体偏激进。")
+    else:
+        st.success("没有检出异常片段，这次飞得很稳。")
+
+    section("复盘结论")
+    hover_share = df["悬停占比"].mean()
+    advice = []
+    if hover_share > 0.22:
+        advice.append(f"悬停占比 {hover_share:.0%} 偏高，悬停是耗电大户。拍摄时尽量用「到位即拍、拍完就走」，不要长时间原地悬停。")
+    if anom_rate > 0.06:
+        advice.append(f"异常片段占比 {anom_rate:.1%} 高于 5% 的基线，主要出现在速度突变与低直线度片段，下次打杆轻一点。")
+    if df["最大高度_m"].max() > 120:
+        advice.append(f"最高飞到 {df['最大高度_m'].max():.0f} m，已超过 120 m 限高，复盘时确认当时是否在限高区。")
+    if not advice:
+        advice.append("飞行方式平稳，电量分配合理，保持这个习惯。")
+    for a in advice:
+        st.markdown(f"- {a}")
+
+    report = f"""无人机飞行复盘报告
+片段数：{len(df)}｜异常占比：{anom_rate:.1%}
+模式分布：
+""" + "\n".join(
+        f"- {names[c][0]}：{int((labels == c).sum())} 段，平均速度 {prof.loc[c,'平均速度_m_s']:.1f} m/s，"
+        f"悬停 {prof.loc[c,'悬停占比']:.0%}" for c in prof.index) + "\n\n建议：\n" + "\n".join(f"- {a}" for a in advice) + "\n"
+    st.download_button("下载复盘报告", report, file_name="飞行复盘报告.txt", width="stretch")
+
+# ================= 4. 出故障了 =================
+elif page == "出故障了":
+    hero("DIAGNOSIS · 故障自检", "好像不太对劲，先别急着送修",
+         "把遥控器上能看到的几个数填进来，系统按真实故障数据判断最可能是什么问题、现在能不能继续飞、大概要花多少钱。",
+         ["故障概率", "处置步骤", "维修预估"])
+
+    clf, acc, classes = fault_model()
+    p = st.session_state.profile
+    left, right = st.columns([1, 1.1])
+    with left:
+        section("遥控器上能读到的数值")
+        temp = st.slider("电机温度 ℃", 25, 100, 62, 1, format="%d ℃")
+        vib = st.slider("振动幅度 mm/s", 0.0, 8.0, 2.4, 0.1, format="%.1f")
+        volt = st.slider("电池电压 V", 3.0, 25.0, 21.2, 0.1, format="%.1f")
+        sig = st.slider("信号强度 dBm", -95, -35, -58, 1, format="%d dBm")
+        gps = st.slider("GPS 精度 m", 0.2, 8.0, 1.6, 0.1, format="%.1f")
+        env = st.selectbox("飞行环境", ["电力线路", "建筑密集", "开阔郊区", "山区", "水面"])
+        age = st.selectbox("机龄", ["1年以内", "1-3年", "3年以上"])
+        st.caption(f"当前档案：{p['model']}｜循环 {p['cycles']} 次｜累计 {p['hours']} h")
+
+    row = pd.DataFrame([{"电机温度_℃": temp, "振动幅度_mm_s": vib, "电池电压_V": volt,
+                         "信号强度_dBm": sig, "GPS精度_m": gps, "巡检环境": env, "机龄": age}])
+    proba = clf.predict_proba(row)[0]
+    pm = dict(zip(classes, proba))
+    top = max(pm, key=pm.get)
+    kind, title, steps = FAULT_ADVICE.get(top, ("warn", top, []))
+
+    with right:
+        section("判断结果")
+        if kind == "safe":
+            verdict("safe", "HEALTHY", title,
+                    f"各项读数都在正常区间，最可能的情况是「{top}」（{pm[top]:.0%}）。按常规航前检查继续使用即可。")
+        else:
+            cost, urgent = FAULT_COST.get(top, "—"), FAULT_URGENT.get(top, "中")
+            verdict(kind, f"{urgent.upper()} · 维修预估 {cost}", title,
+                    f"最可能的问题：{top}，概率 {pm[top]:.0%}。先按下面的步骤处理，不要带病继续飞。")
+
+        order = sorted(pm, key=pm.get, reverse=True)
+        cmap = {"正常": "#14b8a6", "电机过热": "#ef4444", "电池异常": "#f97316",
+                "信号丢失": "#f59e0b", "GPS 漂移": "#22d3ee"}
+        bar = go.Figure(go.Bar(
+            x=[pm[k] for k in order], y=order, orientation="h",
+            marker_color=[cmap.get(k, "#94a3b8") for k in order],
+            text=[f"{pm[k]:.0%}" for k in order], textposition="outside"))
+        bar.update_layout(title="故障概率排序", xaxis_tickformat=".0%",
+                          xaxis_title="", yaxis_title="", xaxis_range=[0, 1.15], showlegend=False)
+        chart(bar, 300)
+
+    section("现在该怎么做")
+    cols = st.columns(max(1, len(steps)))
+    for i, s in enumerate(steps):
+        with cols[i % len(cols)]:
+            card(f"步骤 {i + 1}", s)
+
+    section("什么情况必须送修")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        card("电机", "温度持续高于 85 ℃、空载转动有金属摩擦声、桨叶停转不一致——立刻送修，别自己拆。")
+    with c2:
+        card("电池", "鼓包、单节压差大于 0.15 V、充电时异常发热——直接报废，不要尝试继续使用。")
+    with c3:
+        card("图传与 GPS", "同一地点反复丢图传、校准后仍漂移超过 3 m——检查馈线与指南针模块。")
+
+    st.caption("提示：以上判断基于历史故障数据的统计规律，不替代厂家检测。涉及电池鼓包、冒烟等情况，先隔离到通风处再处理。")
+
+# ================= 5. 保养计划 =================
+elif page == "保养计划":
+    hero("CARE PLAN · 保养计划", "什么时候该保养，花多少钱",
+         "按电池循环、飞行小时和机龄自动排出保养节点，避免小问题拖成炸机；顺带算一下一年的维护预算。",
+         ["剩余寿命", "保养节点", "年度预算"])
+
+    p = st.session_state.profile
+    life_left = max(0, 100 - p["cycles"] / 300 * 100)
+    cycles_left = max(0, 300 - p["cycles"])
+
+    hud([("BATTERY", f"{life_left:.0f}% 剩余"), ("CYCLES LEFT", f"{cycles_left} 次"),
+         ("HOURS", f'{p["hours"]} h'), ("SERVICE", f'{p["last_service"]} 月')])
+
+    c1, c2 = st.columns([1, 1.2])
+    with c1:
+        st.markdown(
+            f'<div class="ring" style="--p:{life_left:.0f}"><div class="in">'
+            f'<b>{life_left:.0f}%</b><span>BATTERY LEFT</span></div></div>',
+            unsafe_allow_html=True)
+        st.caption(f"按 300 次循环寿命估算，还剩约 {cycles_left} 次。")
+    with c2:
+        now_m = date.today().month
+        since = (now_m - p["last_service"]) % 12
+        items = [
+            ("桨叶检查", 3, 0),
+            ("电机轴承清洁", 6, 40),
+            ("机身螺丝紧固", 6, 0),
+            ("电池满充满放校准", 4, 0),
+            ("云台与镜头清洁", 3, 0),
+            ("固件与指南针校准", 2, 0),
+        ]
+        rows = []
+        for name, period, cost in items:
+            due = period - since
+            if due <= 0:
+                left_txt, state = f"已逾期 {-due} 个月", "该做了"
+            elif due == 1:
+                left_txt, state = "下个月", "快到期"
+            else:
+                left_txt, state = f"{due} 个月", "正常"
+            rows.append({"保养项": name, "周期": f"{period} 个月", "下次": left_txt,
+                         "预估费用": f"{cost} 元" if cost else "自检", "状态": state})
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        st.caption("“下次”按上次保养月份推算；改设备档案里的保养月份可重新排期。")
+
+    section("一年大概花多少")
+    battery_cost = 0 if p["cycles"] < 150 else (380 if p["cycles"] < 250 else 780)
+    year_cost = battery_cost + 120 + 60 + (200 if p["hours"] > 100 else 0)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("易损件", "80 ~ 200 元", "桨叶 + 螺丝")
+    c2.metric("电池", f"{battery_cost} 元" if battery_cost else "今年可不换", f"按 {p['cycles']} 次循环")
+    c3.metric("年度合计", f"{year_cost} 元", "不含炸机维修")
+    st.caption("炸机维修通常是保养费用的 5~10 倍，定期保养是最划算的保险。")
+
+    section("延长寿命的四个习惯")
+    cols = st.columns(4)
+    for col, (t, b) in zip(cols, [
+        ("电池别满电存放", "长期不用放到 40%~60%，每 3 个月补一次电，避免鼓包。"),
+        ("降落别猛刹", "急停会让电机与机臂承受数倍冲击，落地前先减速。"),
+        ("风大不硬飞", "超过机型抗风上限强行起飞，是最常见的炸机原因。"),
+        ("每次擦镜头", "海盐、沙尘附着会划伤镀膜，降落顺手擦一下。"),
+    ]):
+        with col:
+            card(t, b)
+
+    st.download_button("下载保养清单",
+                       "保养清单\n" + "\n".join(f"- {r['保养项']}（周期 {r['周期']}，{r['下次']}）" for r in rows),
+                       file_name="保养清单.txt", width="stretch")
