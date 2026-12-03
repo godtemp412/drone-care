@@ -246,7 +246,7 @@ if "profile" not in st.session_state:
 with st.sidebar:
     st.markdown("### 🛰️ DroneCare")
     st.caption("无人机使用管家")
-    page = st.radio("导航", ["我的飞机", "能不能飞", "飞完复盘", "出故障了", "保养计划"],
+    page = st.radio("导航", ["我的飞机", "能不能飞", "任务规划", "飞完复盘", "出故障了", "电池台账", "保养计划"],
                     label_visibility="collapsed")
     st.divider()
     p = st.session_state.profile
@@ -290,6 +290,14 @@ if page == "我的飞机":
 
     hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
          ("AGE", f"{age} 年"), ("HOURS", f'{p["hours"]} h')])
+
+    if "last_preflight" in st.session_state:
+        lp = st.session_state.last_preflight
+        kind = {"低风险": "safe", "中风险": "warn", "高风险": "warn", "极高风险": "stop"}[lp["level"]]
+        verdict(kind, f'LAST CHECK · {lp["time"]}', f'上次起飞评估：{lp["level"]}',
+                f'{lp["mission"]}｜风速 {lp["wind"]} m/s｜能见度 {lp["vis"]} km。{lp["advice"]}')
+    else:
+        card("还没做过起飞评估", "去「能不能飞」填一次当天条件，结论会留在这里，下次打开就能看到上次的判断。")
 
     section("接下来该做什么")
     tips = []
@@ -423,6 +431,9 @@ elif page == "能不能飞":
         if model_level != level:
             reasons.insert(0, f"模型原本判为{model_level}，综合电量、时长与空域红线后上调为{level}")
         verdict(kind, level.upper(), title, msg + " 主要原因：" + "；".join(reasons) + "。")
+        st.session_state.last_preflight = dict(
+            level=level, time=date.today().strftime("%m-%d"), mission=mission,
+            wind=wind, vis=vis, advice=title)
 
         m1, m2, m3 = st.columns(3)
         m1.metric("预计续航", f"{est_endurance:.0f} min", f"负载系数 {ratio:.2f}")
@@ -450,11 +461,11 @@ elif page == "能不能飞":
     section("法规与安全底线")
     r1, r2, r3 = st.columns(3)
     with r1:
-        card("实名与标识", "250 g 以上必须实名登记，机身张贴登记二维码；未登记飞行属违规。")
+        card("实名与标识", "《无人驾驶航空器飞行管理暂行条例》第十条：所有者应实名登记。到 uas.caac.gov.cn 登记，二维码贴机身；未登记可罚 200 元，情节严重 2000~2 万元。")
     with r2:
-        card("高度与视距", "原则上不超过 120 m，全程保持视距内；夜间飞行需开启航行灯并确认当地规定。")
+        card("高度红线", "真高 120 m 以上属管制空域，需批准；微型无人机限 50 m。120 m 是相对地面投影的真实高度，楼顶起飞要按楼顶算。")
     with r3:
-        card("禁飞与净空", "机场净空区、军事管理区、重要设施周边禁飞；临时管控以当地公告为准。")
+        card("八类管制区域", "机场周边、军事禁区、核设施、加油站与危化品仓储、港口与铁路电气化线路、射电天文台、重要文物等上方空域，未经批准不得飞行。")
 
     brief = f"""无人机飞行前简报
 机型：{p['model']}｜电池循环 {p['cycles']} 次｜累计 {p['hours']} h
@@ -467,7 +478,102 @@ elif page == "能不能飞":
 """
     st.download_button("下载这份起飞前简报", brief, file_name="飞行前简报.txt", width="stretch")
 
-# ================= 3. 飞完复盘 =================
+# ================= 3. 任务规划 =================
+elif page == "任务规划":
+    hero("MISSION PLAN · 任务规划", "这块地，几块电池能拍完",
+         "填场地尺寸、飞行高度和重叠率，系统算出每像素精度、航线数、照片张数、总飞行时间和需要几块电池，再判断这块地要不要分段飞。",
+         ["GSD 精度", "航线与照片", "电池预算"])
+
+    CAMS = {
+        "1/2.3 英寸 · 12MP": (6.17, 4000, 3000, 4.5),
+        "1 英寸 · 20MP": (13.2, 5472, 3648, 8.8),
+        "4/3 英寸 · 20MP": (17.3, 5280, 3956, 12.29),
+    }
+    p = st.session_state.profile
+    left, right = st.columns([1, 1.15])
+    with left:
+        section("场地与相机")
+        cam = st.selectbox("相机", list(CAMS.keys()), index=2)
+        a, b = st.columns(2)
+        site_l = a.number_input("场地长 m", 20, 3000, 400, 10)
+        site_w = b.number_input("场地宽 m", 20, 3000, 250, 10)
+        alt = st.slider("飞行高度 m", 20, 400, 90)
+        c, d = st.columns(2)
+        front = c.slider("前向重叠 %", 50, 90, 75)
+        side = d.slider("侧向重叠 %", 50, 90, 65)
+        speed = st.slider("作业速度 m/s", 3.0, 20.0, 8.0, 0.5)
+        st.caption(f"当前机型 {p['model']}，单电可用约 {p['endurance'] * 0.8:.0f} min（按 20% 余量折算）")
+
+    sw, iw, ih, focal = CAMS[cam]
+    gsd_m = alt * sw / (focal * iw)
+    gsd_cm = gsd_m * 100
+    foot_w, foot_h = gsd_m * iw, gsd_m * ih
+    line_gap = foot_w * (1 - side / 100)
+    photo_gap = foot_h * (1 - front / 100)
+    lines = max(1, int(np.ceil(site_w / line_gap)) + 1)
+    per_line = max(2, int(np.ceil(site_l / photo_gap)) + 1)
+    photos = lines * per_line
+    route_m = lines * site_l + (lines - 1) * line_gap
+    fly_s = route_m / speed + lines * 4 + 60
+    fly_min = fly_s / 60
+    usable = p["endurance"] * 0.8
+    batteries = max(1, int(np.ceil(fly_min / usable)))
+    area_ha = site_l * site_w / 10000
+    data_gb = photos * 6 / 1024
+
+    with right:
+        section("这次任务要多少资源")
+        hud([("GSD", f"{gsd_cm:.1f} cm/px"), ("LINES", f"{lines}"),
+             ("PHOTOS", f"{photos}"), ("TIME", f"{fly_min:.0f} min"), ("BATTERY", f"{batteries} 块")])
+        m1, m2 = st.columns(2)
+        m1.metric("单张覆盖", f"{foot_w:.0f} × {foot_h:.0f} m")
+        m2.metric("覆盖效率", f"{area_ha / (fly_min / 60):.1f} 公顷/小时",
+                  f"作业 {fly_min:.0f} min")
+        m3, m4 = st.columns(2)
+        m3.metric("航线总长", f"{route_m / 1000:.1f} km")
+        m4.metric("照片占用", f"{data_gb:.1f} GB", "按 6 MB/张估算")
+
+        if gsd_cm > 3:
+            verdict("warn", "精度偏粗", "每像素超过 3 cm", "正射拼接够用，但看清线缆、裂缝这类细节不够。降到 70 m 左右可到 2 cm/px 级。")
+        elif batteries > 3:
+            verdict("warn", "要换电", f"约需 {batteries} 块电池", "建议按航线分段作业，每段结束回场换电，别等降到 20% 再返航。")
+        else:
+            verdict("safe", "一次能拍完", f"约 {fly_min:.0f} 分钟、{batteries} 块电池",
+                    "高度与重叠率搭配合理，按航线飞完即可；起飞前确认风向，逆风段会额外耗电。")
+
+    section("航线示意")
+    xs, ys = [], []
+    for i in range(lines):
+        y = i * line_gap
+        x0, x1 = (0, site_l) if i % 2 == 0 else (site_l, 0)
+        xs += [x0, x1, None]
+        ys += [y, y, None]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=CYAN, width=2), name="航线"))
+    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0f766e", width=1))
+    fig.update_layout(title=f"{site_l} × {site_w} m 场地，{lines} 条航线", xaxis_title="m", yaxis_title="m",
+                      yaxis=dict(scaleanchor="x", scaleratio=1), showlegend=False)
+    chart(fig, 360)
+
+    section("参数怎么调")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        card("想要更清晰", f"目标 2 cm/px 对应高度约 {int(2 / 100 * focal * iw / sw)} m。降高度会让航线变密、照片翻倍。")
+    with c2:
+        card("想要更快", "重叠率从 75/65 降到 70/60，航线间距变大，时间能省一成多，但拼接容错变低。")
+    with c3:
+        card("地形起伏", "场地高低差超过 20 m 时按最低点算高度，否则高处会丢重叠、拼接出现空洞。")
+
+    task_card = f"""任务规划卡
+场地：{site_l} × {site_w} m（{area_ha:.2f} 公顷）
+相机：{cam}｜高度 {alt} m｜GSD {gsd_cm:.1f} cm/px
+重叠：前 {front}% / 侧 {side}%｜速度 {speed} m/s
+航线：{lines} 条｜照片 {photos} 张｜航程 {route_m / 1000:.1f} km
+时间：约 {fly_min:.0f} min｜电池 {batteries} 块｜数据 {data_gb:.1f} GB
+"""
+    st.download_button("下载任务卡", task_card, file_name="任务规划卡.txt", width="stretch")
+
+# ================= 4. 飞完复盘 =================
 elif page == "飞完复盘":
     hero("FLIGHT REVIEW · 飞行复盘", "这一趟，飞得怎么样",
          "上传飞行记录或直接用内置样例，系统会识别你这次属于哪种飞行方式、哪些片段有异常，并给出下次怎么飞更省电的建议。",
@@ -638,7 +744,88 @@ elif page == "出故障了":
 
     st.caption("提示：以上判断基于历史故障数据的统计规律，不替代厂家检测。涉及电池鼓包、冒烟等情况，先隔离到通风处再处理。")
 
-# ================= 5. 保养计划 =================
+# ================= 6. 电池台账 =================
+elif page == "电池台账":
+    hero("BATTERY LOG · 电池台账", "哪块电池还能飞，哪块该退役",
+         "按大疆保养口径管理多块电池：循环 400 次为更换红线，电芯压差 0.1 V 以内算健康，鼓包直接停用。台账会告诉你下次该用哪块、哪块该做校准。",
+         ["循环计数", "压差判读", "轮换建议"])
+
+    if "batteries" not in st.session_state:
+        st.session_state.batteries = [
+            dict(no="A1", cycles=87, diff=0.03, look="正常"),
+            dict(no="A2", cycles=142, diff=0.06, look="正常"),
+            dict(no="B1", cycles=233, diff=0.12, look="轻微鼓包"),
+        ]
+
+    def bat_score(b):
+        s_cycle = max(0, 100 - b["cycles"] / 400 * 100)
+        s_diff = 100 if b["diff"] <= 0.1 else (60 if b["diff"] <= 0.15 else 10)
+        s_look = {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[b["look"]]
+        return round(s_cycle * 0.55 + s_diff * 0.25 + s_look * 0.2)
+
+    dfb = pd.DataFrame(st.session_state.batteries)
+    dfb["健康分"] = dfb.apply(bat_score, axis=1)
+    dfb["状态"] = dfb.apply(
+        lambda r: "停用报废" if r["look"] == "鼓包/漏液" or r["diff"] > 0.15 or r["cycles"] >= 400
+        else ("需校准" if r["diff"] > 0.1 or r["look"] == "轻微鼓包" or r["cycles"] >= 300 else "可用"), axis=1)
+    dfb["剩余循环"] = (400 - dfb["cycles"]).clip(lower=0)
+
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        bar = go.Figure(go.Bar(
+            x=dfb["no"], y=dfb["cycles"],
+            marker_color=["#ef4444" if c >= 400 else "#f59e0b" if c >= 300 else "#14b8a6" for c in dfb["cycles"]],
+            text=dfb["cycles"], textposition="outside"))
+        bar.add_hline(y=400, line_dash="dash", line_color="#ef4444",
+                      annotation_text="大疆更换红线 400 次", annotation_position="top left")
+        bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
+        chart(bar, 320)
+    with c2:
+        st.dataframe(dfb[["no", "cycles", "diff", "look", "健康分", "剩余循环", "状态"]],
+                     width="stretch", hide_index=True,
+                     column_config={"no": "编号", "cycles": "循环", "diff": "压差 V",
+                                    "look": "外观", "健康分": "健康分", "剩余循环": "剩余循环", "状态": "建议"})
+
+    usable = dfb[dfb["状态"] == "可用"].sort_values("cycles")
+    if len(usable):
+        nxt = usable.iloc[0]
+        verdict("safe", "ROTATION", f"下次优先用 {nxt['no']}",
+                f"它只循环了 {nxt['cycles']} 次，是三块里最年轻的。轮换使用能让几块电池老化更均匀。")
+    worst = dfb.sort_values("健康分").iloc[0]
+    if worst["状态"] != "可用":
+        verdict("stop" if worst["状态"] == "停用报废" else "warn", "ATTENTION",
+                f"{worst['no']} " + ("需要校准" if worst['状态'] == "需校准" else "应停用报废"),
+                f"循环 {worst['cycles']} 次、压差 {worst['diff']} V、外观{worst['look']}。"
+                + ("鼓包或压差超过 0.15 V 时不要充电，隔离到通风处按危废处理。" if worst["状态"] == "停用报废"
+                   else "先做一次标准充放电：飞到 15% 落地，静置 2 小时后充满，再看压差是否回到 0.1 V 以内。"))
+
+    with st.expander("登记一块电池"):
+        with st.form("add_battery"):
+            f1, f2, f3, f4 = st.columns(4)
+            no = f1.text_input("编号", "B2")
+            cycles = f2.number_input("循环次数", 0, 600, 20)
+            diff = f3.number_input("电芯压差 V", 0.0, 0.5, 0.03, 0.01)
+            look = f4.selectbox("外观", ["正常", "轻微鼓包", "鼓包/漏液"])
+            if st.form_submit_button("加入台账", width="stretch"):
+                st.session_state.batteries.append(
+                    dict(no=no, cycles=int(cycles), diff=float(diff), look=look))
+                st.rerun()
+
+    section("大疆的保养口径")
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        card("什么时候保养", "循环每满 100 次，或存放满 6 个月，做一次标准充放电；长期不用存 40%~65%，每 3 个月补一次电。")
+    with k2:
+        card("什么时候换", "循环超过 400 次稳定性明显下降，官方要求更换；鼓包、漏液、破损直接停用，不做维修。")
+    with k3:
+        card("压差怎么看", "静置后单节压差 ≤0.1 V 为正常；0.1~0.15 V 做一次校准；>0.15 V 或连续两次校准无效则更换。")
+
+    export = "电池台账\n" + "\n".join(
+        f"{r['no']}｜循环 {r['cycles']}｜压差 {r['diff']} V｜{r['look']}｜健康 {r['健康分']}｜{r['状态']}"
+        for _, r in dfb.iterrows())
+    st.download_button("导出台账", export, file_name="电池台账.txt", width="stretch")
+
+# ================= 7. 保养计划 =================
 elif page == "保养计划":
     hero("CARE PLAN · 保养计划", "什么时候该保养，花多少钱",
          "按电池循环、飞行小时和机龄自动排出保养节点，避免小问题拖成炸机；顺带算一下一年的维护预算。",
