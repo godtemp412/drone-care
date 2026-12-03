@@ -387,6 +387,7 @@ elif page == "能不能飞":
     rank = ["低风险", "中风险", "高风险", "极高风险"]
     prob_map = {c: float(pr) for c, pr in zip(classes, proba)}
     level = max(prob_map, key=prob_map.get)
+    model_level = level
 
     # 硬性红线覆盖模型判断
     hard_stop = airspace == "管控空域" or wind >= 10 or battery <= 25 or vis <= 1.0
@@ -419,6 +420,8 @@ elif page == "能不能飞":
             reasons.append(f"航前检查有 {len(checks) - sum(checks)} 项未确认")
         if not reasons:
             reasons.append("各项条件都在安全范围内")
+        if model_level != level:
+            reasons.insert(0, f"模型原本判为{model_level}，综合电量、时长与空域红线后上调为{level}")
         verdict(kind, level.upper(), title, msg + " 主要原因：" + "；".join(reasons) + "。")
 
         m1, m2, m3 = st.columns(3)
@@ -669,7 +672,9 @@ elif page == "保养计划":
         rows = []
         for name, period, cost in items:
             due = period - since
-            if due <= 0:
+            if due == 0:
+                left_txt, state = "本月", "该做了"
+            elif due < 0:
                 left_txt, state = f"已逾期 {-due} 个月", "该做了"
             elif due == 1:
                 left_txt, state = "下个月", "快到期"
