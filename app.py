@@ -31,188 +31,199 @@ DATA = __import__("pathlib").Path(__file__).parent / "data"
 
 st.set_page_config(page_title="DroneCare · 无人机使用管家", page_icon="🛰️", layout="wide")
 
-import base64
-
-
-def _b64(name):
-    p = Path(__file__).parent / "assets" / name
-    try:
-        return base64.b64encode(p.read_bytes()).decode()
-    except Exception:
-        return ""
-
-
-CITY_B64 = _b64("city.jpg")
-RADAR_B64 = _b64("radar.jpg")
-CORE_B64 = _b64("core.jpg")
-HERO_CSS = ""
-_OVERLAY = "linear-gradient(90deg,rgba(3,7,11,.94) 0%,rgba(3,7,11,.78) 34%,rgba(3,7,11,.34) 72%,rgba(3,7,11,.52) 100%)"
-for _name, _b64 in (("city", CITY_B64), ("radar", RADAR_B64), ("core", CORE_B64)):
-    if _b64:
-        HERO_CSS += f":root{{--img-{_name}:url('data:image/jpeg;base64,{_b64}')}}"
-        HERO_CSS += f".hero.bg-{_name}{{background-image:{_OVERLAY},var(--img-{_name})}}"
-        HERO_CSS += f".tile-art.bg-{_name}{{background-image:var(--img-{_name})}}"
-
-CYAN = "#3FA8B8"
-TEAL = "#0A7E90"
+CYAN = "#93B4FF"
+TEAL = "#4D6BFE"
 
 CSS = """
 <style>
 :root{
- --ink:#0B0F14;--body:#3C434B;--mut:#767D86;--line:#DFDBD2;--paper:#F4F3EF;--card:#FFFFFF;
- --cyan:#63E0F2;--cyan-deep:#0A7E90;--amber:#DE9F3C;--rust:#CB4F3B;--steel:#536A7C;--navy:#050A10;
+ --ink:#16181C;--body:#4B5563;--mut:#8A919E;--line:#E8EAED;--paper:#FFFFFF;--sub:#F7F8FA;
+ --blue:#4D6BFE;--blue-deep:#3B5BF6;--blue-soft:#EEF1FF;--green:#16A34A;--amber:#D97706;--red:#DC2626;--steel:#64748B;
 }
-html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--paper)}
+html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
 [data-testid="stIconMaterial"]{font-family:"Material Symbols Rounded","Material Icons",sans-serif!important;font-style:normal;font-weight:400!important;letter-spacing:0!important}
-.stApp{background:var(--paper)}
-.block-container{max-width:1240px;padding:0 40px 72px}
+.stApp{background:#fff;background-image:radial-gradient(1100px 380px at 18% -12%,#F2F5FF 0%,rgba(255,255,255,0) 62%)}
+.block-container{max-width:1240px;padding:28px 38px 64px}
 h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
-p,li{line-height:1.76}
-[data-testid="stSidebar"],[data-testid="collapsedControl"]{display:none!important}
+p,li{line-height:1.72}
+[data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--line);min-width:236px;max-width:236px}
+[data-testid="stSidebar"]>div:first-child{padding-top:0}
+[data-testid="stSidebarContent"]{padding:16px 14px 20px}
+[data-testid="stSidebar"] *{color:var(--body)}
+[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button{color:var(--mut)}
+[data-testid="collapsedControl"]{color:var(--body)!important}
 
-/* ---------- top bar ---------- */
-.topbar{margin:0 calc(50% - 50vw);width:100vw;background:var(--navy);border-bottom:1px solid rgba(255,255,255,.10);color:#fff}
-.tb-in{max-width:1240px;margin:0 auto;padding:0 40px;height:62px;display:flex;align-items:center;gap:34px}
-.tb-brand{display:flex;align-items:center;gap:10px;flex:none;text-decoration:none!important}
-.tb-brand svg{width:25px;height:25px;opacity:.95}
-.tb-brand b{font-size:15.5px;font-weight:700;letter-spacing:.01em;color:#fff;line-height:1.1}
-.tb-brand span{display:block;font:600 8.5px/1.4 ui-monospace,monospace;letter-spacing:.24em;color:rgba(255,255,255,.42);margin-top:3px}
-.tb-nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
-.tb-nav a{font-size:12px;color:rgba(255,255,255,.60);text-decoration:none!important;padding:21px 10px 18px;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s ease,border-color .15s ease}
-.tb-nav a:hover{color:#fff}
-.tb-nav a.on{color:#fff;border-bottom-color:var(--cyan)}
-.tb-prof{position:relative;flex:none;margin-left:auto}
-.tb-chip{display:flex;align-items:center;gap:7px;font-size:11.5px;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.20);padding:8px 11px;cursor:default;white-space:nowrap}
-.tb-chip .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px rgba(99,224,242,.7)}
-.tb-chip .cv{color:rgba(255,255,255,.40);font-size:9px;margin-left:2px}
-.tb-menu{display:none;position:absolute;right:0;top:100%;min-width:210px;background:#0B1219;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px -18px rgba(0,0,0,.7);z-index:999;padding:6px}
-.tb-prof:hover .tb-menu{display:block}
-.tb-menu a{display:block;font-size:12px;color:rgba(255,255,255,.72);text-decoration:none!important;padding:9px 10px;white-space:nowrap}
-.tb-menu a:hover{background:rgba(255,255,255,.07);color:#fff}
-.tb-menu a.cur{color:var(--cyan)}
-.tb-menu .sep{display:block;height:1px;background:rgba(255,255,255,.10);margin:5px 0}
-.tb-menu .manage{color:rgba(255,255,255,.45)!important;font-size:11px!important}
-.tb-prof-m{display:none;font-size:11px;color:rgba(255,255,255,.7);text-decoration:none!important;border:1px solid rgba(255,255,255,.2);padding:7px 10px;white-space:nowrap}
+/* sidebar */
+.sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px}
+.sbrand .mark{width:30px;height:30px;border-radius:8px;background:var(--blue);display:grid;place-items:center;flex:none}
+.sbrand .mark svg{width:19px;height:19px}
+.sbrand b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
+.sbrand small{display:block;font-size:10px;color:var(--mut);margin-top:2px}
+.snav{display:flex;flex-direction:column;gap:2px;margin:2px 0 12px}
+.snav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:#5B6472;text-decoration:none!important;line-height:1.2;transition:background .15s ease,color .15s ease}
+.snav a svg{width:16px;height:16px;flex:none;stroke:#8A919E;stroke-width:1.5;fill:none}
+.snav a:hover{background:var(--sub);color:var(--ink)}
+.snav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.snav a.on svg{stroke:var(--blue)}
+.snav-sec{font-size:10.5px;letter-spacing:.08em;color:var(--mut);padding:8px 10px 4px;text-transform:uppercase}
+.side-bottom{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.side-label{font-size:10.5px;letter-spacing:.06em;color:var(--mut);margin:0 2px 6px}
+[data-testid="stSidebar"] [data-baseweb="select"]{background:var(--sub)!important;border:1px solid var(--line)!important;border-radius:8px!important}
+[data-testid="stSidebar"] [data-baseweb="select"] *{font-size:12.5px!important}
+.side-prof{background:var(--sub);border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-top:10px}
+.side-prof .nm{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-prof .mt{font-size:10.5px;color:var(--mut);margin-top:3px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-bar{height:3px;border-radius:3px;background:#E5E8EE;margin:9px 0 5px;overflow:hidden}
+.side-bar span{display:block;height:3px;background:var(--blue)}
+.side-note{font-size:10.5px;color:var(--mut);line-height:1.65;margin-top:10px}
 
-/* ---------- hero ---------- */
-.hero{position:relative;overflow:hidden;margin:0 calc(50% - 50vw);width:100vw;min-height:420px;
- background-color:var(--navy);background-size:cover;background-position:center;
- display:flex;flex-direction:column;justify-content:flex-end;
- padding:46px max(40px,calc(50vw - 580px)) 30px;border-bottom:1px solid rgba(255,255,255,.08)}
-.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,7,11,.22) 0%,rgba(3,7,11,.40) 55%,rgba(3,7,11,.90) 100%);pointer-events:none}
-.ghost{position:absolute;right:-36px;top:14%;font-size:clamp(72px,10.5vw,168px);font-weight:800;letter-spacing:-.015em;color:rgba(255,255,255,.055);line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
-.hero-meta{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;font:600 10px/1 ui-monospace,monospace;letter-spacing:.22em;color:rgba(255,255,255,.52);margin-bottom:20px}
-.hero-meta b{color:var(--cyan);font-weight:600}
-.hero h1{position:relative;z-index:2;color:#fff;font-size:clamp(34px,4.6vw,62px);font-weight:700;line-height:1.16;letter-spacing:-.025em;margin:0 0 14px;max-width:820px;text-wrap:balance}
-.hero p{position:relative;z-index:2;color:rgba(255,255,255,.68);font-size:14px;line-height:1.8;max-width:520px;margin:0}
-.chips{position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
-.chip{font:500 10.5px/1 ui-monospace,monospace;color:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.22);background:rgba(6,11,17,.32);padding:7px 10px;letter-spacing:.04em}
-.hero-scroll{position:absolute;right:max(40px,calc(50vw - 580px));bottom:34px;z-index:2;font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.2em;color:rgba(255,255,255,.36);writing-mode:vertical-rl}
-.hero-scroll span{display:block;margin-top:10px;color:var(--cyan)}
+/* page header */
+.page-head{border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 20px}
+.crumb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:var(--mut)}
+.crumb .l{display:flex;align-items:center;gap:7px}
+.crumb b{color:var(--blue);font-weight:600}
+.ph-profile{font-size:11px;color:#5B6472;text-decoration:none!important;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.ph-profile:hover{border-color:#C9D2FF;color:var(--blue)}
+.ph-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-top:9px}
+.page-head .ph-title{font-size:26px;font-weight:650;color:var(--ink);margin:0;letter-spacing:-.025em;line-height:1.3}
+.page-head p{font-size:13px;color:var(--body);line-height:1.7;max-width:660px;margin:7px 0 0}
+.ph-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:4px}
+.tag{font-size:10.5px;color:var(--mut);background:transparent;border:0;padding:0;white-space:nowrap}
+.tag + .tag:before{content:'·';margin:0 7px;color:#C3C8D0}
 
-/* ---------- data blocks ---------- */
-.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line);background:transparent;margin:0 0 26px;overflow:hidden}
-.hud-item{padding:15px 18px 16px 0;border-right:1px solid var(--line);min-width:0}
-.hud-item:last-child{border-right:0}
-.hud-item span{display:block;font:600 9px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--mut);text-transform:uppercase;margin-bottom:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hud-item b{font-size:17px;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;letter-spacing:-.01em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:20px 22px;margin:0 0 14px;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
-.card:hover{border-color:#BDB8AC;transform:translateY(-2px);box-shadow:0 16px 30px -24px rgba(11,15,20,.45)}
-.card h4{font-size:15px;font-weight:650;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em}
-.card p{font-size:13px;color:#4C545D;margin:0;line-height:1.8}
-.verdict{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cyan-deep);border-radius:2px;padding:22px 24px;margin:10px 0 18px}
-.v-safe{border-left-color:#0A7E90}.v-warn{border-left-color:#C58A2A}.v-stop{border-left-color:var(--rust)}
-.verdict .lv{font:600 9px/1 ui-monospace,monospace;letter-spacing:.2em;color:var(--mut);margin-bottom:12px}
-.verdict h3{font-size:22px;color:var(--ink);margin:0 0 7px;font-weight:700;letter-spacing:-.02em}
-.verdict p{font-size:13px;color:#4C545D;margin:0;line-height:1.78}
-.sec{display:flex;align-items:baseline;gap:10px;font-size:23px;font-weight:700;color:var(--ink);margin:40px 0 16px;letter-spacing:-.025em;padding-top:20px;border-top:1px solid var(--line)}
-.sec .dot{width:6px;height:6px;background:var(--amber);flex:none;transform:rotate(45deg);position:relative;top:-2px}
-.kv{font:500 11.5px/1.95 ui-monospace,monospace;color:var(--mut)}
-.ring{width:188px;height:188px;border-radius:50%;background:conic-gradient(var(--cyan-deep) calc(var(--p)*1%),#E6E2D8 0);display:flex;align-items:center;justify-content:center;margin:8px auto 4px}
-.ring .in{width:136px;height:136px;border-radius:50%;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring b{font:600 34px/1 ui-monospace,monospace;color:var(--ink);letter-spacing:-.04em}
-.ring span{font:600 9px/1 ui-monospace,monospace;color:var(--mut);margin-top:10px;letter-spacing:.18em}
+/* blocks */
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px}
+.hud-item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.hud-item span{display:block;font-size:10px;letter-spacing:.06em;color:var(--mut);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.hud-item b{font-size:18px;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 12px;transition:border-color .15s ease,box-shadow .15s ease}
+.card:hover{border-color:#C9D2FF;box-shadow:0 4px 14px -10px rgba(77,107,254,.35)}
+.card .card-t{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 7px}
+.card p{font-size:12.8px;color:#525A66;margin:0;line-height:1.75}
+.verdict{background:#fff;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;padding:18px 20px;margin:8px 0 14px}
+.v-safe{border-left-color:var(--green)}.v-warn{border-left-color:var(--amber)}.v-stop{border-left-color:var(--red)}
+.verdict .lv{font-size:10px;letter-spacing:.08em;color:var(--mut);margin-bottom:8px;text-transform:uppercase}
+.verdict .verdict-t{font-size:19px;color:var(--ink);margin:0 0 6px;font-weight:650;letter-spacing:-.02em}
+.verdict p{font-size:12.8px;color:#525A66;margin:0;line-height:1.75}
+.sec{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:650;color:var(--ink);margin:28px 0 12px;letter-spacing:-.01em}
+.sec .dot{display:none}
+.sec:after{content:"";flex:1;height:1px;background:var(--line);margin-left:12px}
+.kv{font-size:11px;line-height:1.9;color:var(--mut)}
+.ring{width:154px;height:154px;border-radius:50%;background:conic-gradient(var(--blue) calc(var(--p)*1%),#EDF0F5 0);display:flex;align-items:center;justify-content:center;margin:6px auto 2px}
+.ring .in{width:112px;height:112px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-size:30px;line-height:1;color:var(--ink);font-weight:650;letter-spacing:-.03em}
+.ring span{font-size:9px;color:var(--mut);margin-top:8px;letter-spacing:.1em}
 [data-testid="stElementToolbar"]{display:none!important}
 [data-testid="stDecoration"]{display:none!important}
-.legend-note{font-size:11.5px;color:var(--mut);margin:-4px 0 10px}
-.chk-hd{display:flex;align-items:center;gap:8px;font:600 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan-deep);text-transform:uppercase;margin:18px 0 8px}
-.chk-hd:before{content:"";width:6px;height:6px;background:var(--amber);transform:rotate(45deg)}
-[data-testid="stForm"]{background:#fff;border:1px solid var(--line);border-radius:2px;padding:22px}
-[data-testid="stExpander"]{border:1px solid var(--line);border-radius:2px;background:#fff;overflow:hidden}
-[data-testid="stMultiSelect"] [data-tag]{background:#E4F4F6!important;border:1px solid #BFE3E8!important;border-radius:2px!important}
-[data-testid="stMultiSelect"] [data-tag] span{color:#0A5B66!important;font-size:12px!important}
-[data-testid="stMultiSelect"] [data-tag] button svg{fill:#0A5B66!important}
-[data-testid="stExpander"] summary{font-size:13px;font-weight:500;color:var(--ink)}
-.stButton>button,.stDownloadButton>button,button[kind="secondary"],button[kind="tertiary"]{border-radius:2px!important;border:1px solid #C9C4B8!important;background:#fff!important;color:var(--ink)!important;font-size:12.5px!important;font-weight:600!important;min-height:40px;box-shadow:none!important;transition:all .15s ease}
-.stButton>button:hover,.stDownloadButton>button:hover{border-color:var(--ink)!important;background:#F8F6F1!important}
-button[kind="primary"],.stFormSubmitButton button[kind="primary"],button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{background:var(--ink)!important;background-color:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
-button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{background:#16303A!important;background-color:#16303A!important;border-color:#16303A!important}
-[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:2px;overflow:hidden}
-[data-testid="stProgress"]>div>div>div{background:var(--cyan-deep)}
-[data-testid="stCaptionContainer"],.stCaption{color:var(--mut)!important;font-size:11.5px!important}
-[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:2px;padding:14px 18px}
-[data-testid="stMetricLabel"]{font:600 9px/1.4 ui-monospace,monospace!important;letter-spacing:.16em;color:var(--mut)!important;text-transform:uppercase}
-[data-testid="stMetricValue"]{font-size:22px!important;color:var(--ink)!important;font-weight:650!important}
-[data-baseweb="input"] input,[data-baseweb="select"] div{border-radius:2px!important}
+.legend-note{font-size:11px;color:var(--mut);margin:-4px 0 8px}
+.chk-hd{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.08em;color:var(--blue);text-transform:uppercase;margin:14px 0 6px;font-weight:600}
+.chk-hd:before{content:"";width:3px;height:10px;background:var(--blue);border-radius:2px}
 
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0 22px}
-.tile{position:relative;height:200px;overflow:hidden;background:#0B1117;text-decoration:none!important;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 20px 18px;border:1px solid rgba(11,15,20,.14)}
-.tile-art{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.55;transform:scale(1.02);transition:transform .6s ease,opacity .3s ease}
-.tile:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,7,11,.18) 0%,rgba(3,7,11,.55) 58%,rgba(3,7,11,.92) 100%);z-index:1}
-.tile:hover .tile-art{transform:scale(1.08);opacity:.68}
-.tile .no{position:absolute;top:14px;left:18px;z-index:2;font:600 9px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan)}
-.tile h4{position:relative;z-index:2;color:#fff;font-size:19px;font-weight:650;margin:0 0 6px;letter-spacing:-.02em}
-.tile p{position:relative;z-index:2;color:rgba(255,255,255,.62);font-size:12px;line-height:1.65;margin:0;max-width:88%}
-.tile .go{position:absolute;right:16px;bottom:14px;z-index:2;color:var(--cyan);font:600 16px/1 ui-monospace,monospace}
-@media (max-width:900px){.tiles{grid-template-columns:1fr;gap:10px}.tile{height:150px;padding:16px}}
+/* quick actions */
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 18px}
+.quick a{display:flex;flex-direction:column;min-height:104px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:15px 16px;text-decoration:none!important;transition:border-color .15s ease,box-shadow .15s ease}
+.quick a:hover{border-color:#C9D2FF;box-shadow:0 6px 18px -14px rgba(77,107,254,.45)}
+.quick .ql{font-size:10px;letter-spacing:.06em;color:var(--blue);font-weight:600;text-transform:uppercase}
+.quick .qtitle{font-size:14px;font-weight:600;color:var(--ink);margin:8px 0 2px}
+.quick p{font-size:11.5px;color:var(--mut);margin:0;line-height:1.6}
+.quick .go{font-size:11px;color:#9AA1AC;margin-top:auto;padding-top:12px;display:flex;justify-content:space-between}
+.quick a:hover .go{color:var(--blue)}
 
+/* controls */
+[data-testid="stForm"]{background:#FBFCFE;border:1px solid var(--line);border-radius:8px;padding:20px}
+[data-testid="stExpander"]{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+[data-testid="stMultiSelect"] [data-tag]{background:var(--blue-soft)!important;border:1px solid #D5DDFF!important;border-radius:5px!important}
+[data-testid="stMultiSelect"] [data-tag] span{color:var(--blue-deep)!important;font-size:12px!important}
+[data-testid="stMultiSelect"] [data-tag] button svg{fill:var(--blue-deep)!important}
+[data-testid="stExpander"] summary{font-size:12.5px;font-weight:500;color:var(--ink)}
+.stButton>button,.stDownloadButton>button,button[kind="secondary"],button[kind="tertiary"]{border-radius:8px!important;border:1px solid #DDE1E7!important;background:#fff!important;color:var(--ink)!important;font-size:12.5px!important;font-weight:500!important;min-height:38px;box-shadow:none!important;transition:all .15s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border-color:#B9C4D6!important;background:#F7F9FC!important}
+button[kind="primary"],.stFormSubmitButton button[kind="primary"],button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{background:var(--blue)!important;background-color:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{background:var(--blue-deep)!important;background-color:var(--blue-deep)!important;border-color:var(--blue-deep)!important}
+[data-baseweb="input"] input,[data-baseweb="select"] div{border-radius:8px!important}
+[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+[data-testid="stProgress"]>div>div>div{background:var(--blue)}
+[data-testid="stCaptionContainer"],.stCaption{color:var(--mut)!important;font-size:11px!important}
+[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+[data-testid="stMetricLabel"]{font-size:10px!important;letter-spacing:.06em;color:var(--mut)!important;text-transform:uppercase}
+[data-testid="stMetricValue"]{font-size:20px!important;color:var(--ink)!important;font-weight:650!important}
+
+
+.mnav{display:none}
+
+.bat-wrap{display:grid;margin-top:6px;grid-template-columns:repeat(3,1fr);gap:10px}
+.batc{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 14px 12px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.batc-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.batc-h .bd{width:8px;height:8px;border-radius:2px;background:var(--green)}
+.batc-h .bd.w{background:var(--amber)}.batc-h .bd.d{background:var(--red)}
+.batc-h em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px}
+.batc-h em.g{background:#ECFDF3;color:#15803D}.batc-h em.w{background:#FFF7E6;color:#B45309}.batc-h em.d{background:#FEF2F2;color:#B91C1C}
+.batc-score{display:flex;align-items:baseline;gap:6px;margin:10px 0 8px}
+.batc-score b{font-size:26px;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.batc-score span{font-size:10.5px;color:var(--mut)}
+.batc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:10.5px;color:var(--mut)}
+.batc-grid b{display:block;font-size:12px;color:#2A2F38;font-weight:600;margin-top:1px}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;color:var(--body)}
+.tbl th{text-align:left;font-weight:600;font-size:10.5px;color:var(--mut);background:var(--sub);padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 11px;border-bottom:1px solid #F1F2F5;white-space:nowrap}
+.tbl td:first-child{color:var(--ink);font-weight:600}
+.tbl tr:last-child td{border-bottom:0}
+@media (max-width:900px){.batc-grid{margin-top:4px}}
+@media (max-width:900px){.bat-wrap{grid-template-columns:1fr}}
 @media (max-width:900px){
- .tb-in{padding:12px 18px 0;height:auto;flex-wrap:wrap;gap:0}
- .tb-brand{flex:1}
- .tb-prof{display:none}
- .tb-prof-m{display:block}
- .tb-nav{order:3;flex-basis:100%;margin-top:8px;overflow-x:auto;gap:0;padding-bottom:1px}
- .tb-nav a{padding:10px 8px;font-size:11.5px}
- .topbar{height:auto}
- .block-container{padding:0 16px 56px}
- .hero{min-height:330px;padding:30px 20px 24px}
- .ghost{right:-18px;top:10%;font-size:72px}
- .hero-meta{font-size:9px;margin-bottom:14px}
- .hero h1{font-size:31px;line-height:1.24}
- .hero p{font-size:12.5px;line-height:1.72}
- .chips{margin-top:18px}
- .hero-scroll{display:none}
- .hud{grid-template-columns:repeat(2,1fr)}
- .hud-item{border-right:0;border-bottom:1px solid var(--line);padding:13px 12px 13px 0}
- .hud-item:nth-child(odd){border-right:1px solid var(--line);padding-right:12px}
- .sec{font-size:19px;margin:30px 0 13px;padding-top:16px}
- .card{padding:16px 16px}
- .verdict{padding:18px}
- .verdict h3{font-size:19px}
- .ring{width:160px;height:160px}
- .ring .in{width:116px;height:116px}
+ .mnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px 0 16px;padding:0 24px 8px 0;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 94%,transparent)}
+ .mnav::-webkit-scrollbar{display:none}
+ .mnav a{flex:none;font-size:12.5px;color:#5B6472;text-decoration:none!important;padding:9px 12px;min-height:40px;border-radius:6px;white-space:nowrap}
+ .mnav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+ [data-testid="stDataFrame"]{overflow-x:auto!important}
+ [data-testid="stDataFrame"]>div{min-width:620px}
+ .snav,.snav-sec{display:none}
+ .side-bottom{margin-top:4px;border-top:0;padding-top:0}
+}
+@media (max-width:900px){
+ .block-container{padding:48px 14px 52px}
+ .page-head .ph-title{font-size:21px}
+ .page-head p{font-size:12.5px}
+ .ph-row{flex-direction:column;gap:8px}
+ .ph-tools{padding-top:0}
+ .hud{grid-template-columns:repeat(2,1fr);gap:8px}
+ .hud-item{padding:11px 12px}
+ .hud-item b{font-size:16px}
+ .card{padding:14px 15px}
+ .verdict{padding:15px 16px}
+ .verdict .verdict-t{font-size:18px}
+ .sec{font-size:15px;margin:24px 0 10px}
+ .quick{grid-template-columns:1fr;gap:8px}
+ .quick a{min-height:88px}
+ .ring{width:138px;height:138px}
+ .ring .in{width:100px;height:100px}
 }
 </style>
 """
 
-st.markdown(CSS.replace("</style>", HERO_CSS + "</style>"), unsafe_allow_html=True)
-
-
-HERO_BG = {"00": "bg-city", "01": "bg-core", "02": "bg-radar", "03": "bg-city", "04": "bg-core",
-           "05": "bg-radar", "06": "bg-core", "07": "bg-city", "08": "bg-city", "09": "bg-core", "10": "bg-core"}
+st.markdown(CSS, unsafe_allow_html=True)
 
 
 def hero(idx, tag, title, desc, chips=()):
-    chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
-    art = HERO_BG.get(idx, "bg-city")
+    chip_html = "".join(f'<span class="tag">{c}</span>' for c in chips)
+    p = st.session_state.profile
+    onboarded = bool(p.get("meta", {}).get("onboarded"))
+    prof = (f'<a class="ph-profile" href="?p=profiles" target="_self">{escape(p["name"])} · 切换</a>'
+            if onboarded else '<span class="ph-profile">首次配置</span>')
     st.markdown(
-        f'<div class="hero {art}"><span class="ghost">DRONECARE</span>'
-        f'<div class="hero-meta"><span><b>{idx}</b> / {tag}</span><span>DRONE OPS · SYS {idx}</span></div>'
-        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div>'
-        f'<div class="hero-scroll">SCROLL<span>↓</span></div></div>',
-        unsafe_allow_html=True,
-    )
-
+        f'<div class="page-head"><div class="crumb"><div class="l"><span>DroneCare / 工作台</span>'
+        f'<b>{idx} · {tag}</b></div>{prof}</div>'
+        f'<div class="ph-row"><div><div class="ph-title">{title}</div><p>{desc}</p></div>'
+        f'<div class="ph-tools">{chip_html}</div></div></div>',
+        unsafe_allow_html=True)
+    if onboarded:
+        mnav = ""
+        for key, name, _short in PAGE_ITEMS:
+            on = " on" if key == page_key else ""
+            mnav += f'<a class="{on}" href="?p={key}" target="_self">{name}</a>'
+        st.markdown(f'<div class="mnav">{mnav}</div>', unsafe_allow_html=True)
 
 def hud(items):
     inner = "".join(f'<div class="hud-item"><span>{k}</span><b>{v}</b></div>' for k, v in items)
@@ -221,24 +232,23 @@ def hud(items):
 
 def verdict(kind, level, title, msg):
     st.markdown(
-        f'<div class="verdict v-{kind}"><div class="lv">{level}</div><h3>{title}</h3><p>{msg}</p></div>',
+        f'<div class="verdict v-{kind}"><div class="lv">{level}</div><div class="verdict-t">{title}</div><p>{msg}</p></div>',
         unsafe_allow_html=True,
     )
 
 
 def card(title, body):
-    st.markdown(f'<div class="card"><h4>{title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="card"><div class="card-t">{title}</div><p>{body}</p></div>', unsafe_allow_html=True)
 
 
 def tiles(items):
     out = ""
-    for no, title, body, art, href in items:
-        out += (f'<a class="tile" href="{href}" target="_self"><div class="tile-art {art}"></div>'
-                f'<span class="no">{no}</span><h4>{title}</h4><p>{body}</p><span class="go">→</span></a>')
-    st.markdown(f'<div class="tiles">{out}</div>', unsafe_allow_html=True)
+    for no, title, body, _art, href in items:
+        out += (f'<a href="{href}" target="_self"><span class="ql">{no}</span>'
+                f'<div class="qtitle">{title}</div><p>{body}</p><span class="go"><span>查看详情</span><span>→</span></span></a>')
+    st.markdown(f'<div class="quick">{out}</div>', unsafe_allow_html=True)
 
-
-PALETTE = ["#0A7E90", "#C58A2A", "#536A7C", "#CB4F3B", "#63C7D6", "#DE9F3C"]
+PALETTE = ["#4D6BFE", "#F59E0B", "#64748B", "#DC2626", "#93B4FF", "#D97706"]
 
 
 def chart(fig, height=360, legend=True):
@@ -265,6 +275,21 @@ def chart(fig, height=360, legend=True):
         fig.update_yaxes(automargin=True)
     st.plotly_chart(fig, width="stretch",
                     config={"displayModeBar": False, "responsive": True})
+
+
+def table(rows, min_width=620):
+    if not rows:
+        st.caption("暂无记录")
+        return
+    heads = list(rows[0].keys())
+    th = "".join(f"<th>{escape(str(h))}</th>" for h in heads)
+    body = ""
+    for r in rows:
+        body += "<tr>" + "".join(f"<td>{escape(str(r.get(h, '—')))}</td>" for h in heads) + "</tr>"
+    st.markdown(
+        f'<div class="tblwrap"><table class="tbl" style="min-width:{min_width}px">'
+        f'<thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>',
+        unsafe_allow_html=True)
 
 
 def section(text):
@@ -469,21 +494,21 @@ TASK_EXTRAS = {
     "测绘": ["RTK 基站或网络 RTK 已固定", "航线高度与重叠率已复核", "相机曝光与参数已锁定"],
 }
 
-# ---------------- 顶部导航 ----------------
+# ---------------- 侧边导航 ----------------
 PAGE_ITEMS = [
-    ("status", "状态", "飞机状态"),
-    ("takeoff", "起飞", "起飞决策"),
-    ("mission", "任务", "任务规划"),
-    ("debrief", "复盘", "飞行复盘"),
-    ("diagnose", "自检", "故障自检"),
-    ("battery", "电池", "电池台账"),
-    ("service", "保养", "保养计划"),
-    ("profiles", "档案", "我的档案"),
-    ("insights", "分析", "使用分析"),
-    ("compliance", "合规", "合规与证件"),
+    ("status", "飞机状态", "状态"),
+    ("takeoff", "起飞决策", "起飞"),
+    ("mission", "任务规划", "任务"),
+    ("debrief", "飞行复盘", "复盘"),
+    ("diagnose", "故障自检", "自检"),
+    ("battery", "电池台账", "电池"),
+    ("service", "保养计划", "保养"),
+    ("profiles", "我的档案", "档案"),
+    ("insights", "使用分析", "分析"),
+    ("compliance", "合规与证件", "合规"),
 ]
-PAGE_BY_KEY = {k: name for k, _, name in PAGE_ITEMS}
-PAGE_BY_NAME = {name: k for k, _, name in PAGE_ITEMS}
+PAGE_BY_KEY = {k: name for k, name, _ in PAGE_ITEMS}
+PAGE_BY_NAME = {name: k for k, name, _ in PAGE_ITEMS}
 
 raw_key = st.query_params.get("p", "status")
 if isinstance(raw_key, list):
@@ -494,57 +519,71 @@ page = PAGE_BY_KEY[page_key]
 prof_param = st.query_params.get("profile")
 if prof_param and prof_param in st.session_state.profiles:
     st.session_state.active = prof_param
-    st.session_state.profile = st.session_state.profiles[prof_param]
+st.session_state.profile = st.session_state.profiles[st.session_state.active]
 
-BRAND_SVG = (
-    '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">'
-    '<circle cx="20" cy="20" r="4" stroke="#63E0F2" stroke-width="1.4"/>'
-    '<circle cx="7" cy="7" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
-    '<circle cx="33" cy="7" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
-    '<circle cx="7" cy="33" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
-    '<circle cx="33" cy="33" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
-    '<path d="M9.6 9.6l7 7M30.4 9.6l-7 7M9.6 30.4l7-7M30.4 30.4l-7-7" stroke="rgba(255,255,255,.32)" stroke-width="1.1"/>'
-    '</svg>'
-)
+ICONS = {
+ "status": '<circle cx="8" cy="8" r="5.2"/><path d="M8 4.6v3.6l2.4 1.4"/>',
+ "takeoff": '<path d="M8 13V3.5M4.6 6.9L8 3.5l3.4 3.4"/><path d="M3 13.5h10"/>',
+ "mission": '<rect x="2.5" y="2.5" width="4.6" height="4.6"/><rect x="8.9" y="2.5" width="4.6" height="4.6"/><rect x="2.5" y="8.9" width="4.6" height="4.6"/><rect x="8.9" y="8.9" width="4.6" height="4.6"/>',
+ "debrief": '<path d="M2.5 13.5h11M4 11l2.6-3 2.2 1.8L13 4.5"/>',
+ "diagnose": '<circle cx="8" cy="8" r="5.4"/><path d="M5.6 10.4l4.8-4.8M9.4 5.6l1 1M5.6 9.4l1 1"/>',
+ "battery": '<rect x="2.5" y="5" width="9.5" height="6.2" rx="1.2"/><path d="M12 7.2h1.5v2h-1.5M6.6 6.8L5.4 8.5h2.2L6.4 10"/>',
+ "service": '<rect x="2.8" y="3.8" width="10.4" height="9.4" rx="1.2"/><path d="M3 6.6h10M5.5 2.4v2.6M10.5 2.4v2.6"/>',
+ "profiles": '<circle cx="8" cy="5.4" r="2.4"/><path d="M3.5 13c.5-2.5 2.3-3.8 4.5-3.8s4 1.3 4.5 3.8"/>',
+ "insights": '<path d="M3 13V9M8 13V5M13 13V7"/>',
+ "compliance": '<path d="M8 2.2l4.6 1.8v4c0 2.8-2 4.6-4.6 5.8-2.6-1.2-4.6-3-4.6-5.8V4z"/><path d="M5.8 8.2l1.5 1.5 3-3"/>',
+}
+def nav_svg(key):
+    return f'<svg viewBox="0 0 16 16" aria-hidden="true">{ICONS.get(key, "")}</svg>'
 
-
-def topbar(onboarded=True):
-    if not onboarded:
-        st.markdown(
-            f'<div class="topbar"><div class="tb-in"><a class="tb-brand" href="?p=status" target="_self">{BRAND_SVG}'
-            f'<div><b>DroneCare</b><span>DRONE OPERATIONS</span></div></a>'
-            f'<div class="tb-prof-m" style="margin-left:auto">SETUP / 首次配置</div></div></div>',
-            unsafe_allow_html=True)
-        return
-    p = st.session_state.profile
-    nav = ""
-    for key, label, _ in PAGE_ITEMS:
-        on = " on" if key == page_key else ""
-        nav += f'<a class="tb-nav-link{on}" href="?p={key}" target="_self">{label}</a>'
-    profiles = st.session_state.profiles
-    menu = ""
-    for name in profiles:
-        cur = " cur" if name == st.session_state.active else ""
-        menu += f'<a class="{cur}" href="?p={page_key}&profile={quote(name)}" target="_self">{escape(name)}</a>'
+p = st.session_state.profile
+onboarded = bool(p.get("meta", {}).get("onboarded"))
+with st.sidebar:
     st.markdown(
-        f'<div class="topbar"><div class="tb-in">'
-        f'<a class="tb-brand" href="?p=status" target="_self">{BRAND_SVG}'
-        f'<div><b>DroneCare</b><span>DRONE OPERATIONS</span></div></a>'
-        f'<nav class="tb-nav">{nav}</nav>'
-        f'<div class="tb-prof"><div class="tb-chip"><span class="dot"></span>{escape(p["name"])}<span class="cv">▾</span></div>'
-        f'<div class="tb-menu">{menu}<span class="sep"></span><a class="manage" href="?p=profiles" target="_self">管理档案 / 新建 →</a></div></div>'
-        f'<a class="tb-prof-m" href="?p=profiles" target="_self">{escape(p["name"])} · 切换</a>'
-        f'</div></div>',
+        '<div class="sbrand"><span class="mark">'
+        '<svg viewBox="0 0 24 24" fill="none">'
+        '<circle cx="12" cy="12" r="2.6" stroke="rgba(255,255,255,.95)" stroke-width="1.2"/>'
+        '<circle cx="4.5" cy="4.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
+        '<circle cx="19.5" cy="4.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
+        '<circle cx="4.5" cy="19.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
+        '<circle cx="19.5" cy="19.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
+        '<path d="M6 6l4.2 4.2M18 6l-4.2 4.2M6 18l4.2-4.2M18 18l-4.2-4.2" stroke="rgba(255,255,255,.45)" stroke-width="1"/>'
+        '</svg></span><div><b>DroneCare</b><small>无人机使用管家</small></div></div>',
         unsafe_allow_html=True)
-
-
-topbar(onboarded=bool(st.session_state.profile.get("meta", {}).get("onboarded")))
+    if onboarded:
+        st.markdown('<div class="snav-sec">工作台</div>', unsafe_allow_html=True)
+        nav = ""
+        for key, name, short in PAGE_ITEMS:
+            on = " on" if key == page_key else ""
+            nav += f'<a class="{on}" href="?p={key}" target="_self">{nav_svg(key)}<span>{name}</span></a>'
+        st.markdown(f'<div class="snav">{nav}</div>', unsafe_allow_html=True)
+        st.markdown('<div class="side-bottom"><div class="side-label">当前档案</div>', unsafe_allow_html=True)
+        names = list(st.session_state.profiles)
+        idx = names.index(st.session_state.active) if st.session_state.active in names else 0
+        sel = st.selectbox("当前档案", names, index=idx, label_visibility="collapsed")
+        if sel != st.session_state.active:
+            st.session_state.active = sel
+            st.rerun()
+        p = st.session_state.profile
+        bat_left = max(0, 100 - p["cycles"] / 400 * 100)
+        last = p.get("last_preflight")
+        last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
+        st.markdown(
+            f'<div class="side-prof"><div class="nm">{p["name"]}</div>'
+            f'<div class="mt">{p["model"]} · {p["endurance"]} min · {p["cycles"]} 循环</div>'
+            f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
+            f'<div class="mt">{last_txt}</div></div>'
+            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库</div>',
+            unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 10 个功能入口。</div>',
+                    unsafe_allow_html=True)
 p = st.session_state.profile
 
 # ================= 1. 我的飞机 =================
 # ---------------- 首次使用引导 ----------------
 if not st.session_state.profile.get("meta", {}).get("onboarded"):
-    hero("00", "SETUP", "先花 40 秒，把这架飞机登记进来",
+    hero("00", "SETUP", "建立飞机档案",
          "后面所有判断都按这架飞机算。只要填一次，之后在「我的档案」里随时能改。",
          ["一次填完", "可跳过", "随时修改"])
     with st.form("onboard_form"):
@@ -581,8 +620,8 @@ if not st.session_state.profile.get("meta", {}).get("onboarded"):
     st.stop()
 
 if page == "飞机状态":
-    hero("01", "DEVICE STATUS", "这架飞机，现在还稳不稳",
-         "录一次机型、电池循环和飞行小时，后面每个判断都按这架飞机的真实状态算，不再用通用参数。",
+    hero("01", "DEVICE STATUS", "飞机状态",
+         "综合健康分、电池剩余寿命、上次评估和下一步动作，全部按当前档案实时计算。",
          ["健康分", "剩余寿命", "下一步"])
 
     p = st.session_state.profile
@@ -605,7 +644,7 @@ if page == "飞机状态":
         parts = pd.DataFrame({
             "维度": ["电池", "机龄", "使用强度", "保养", "综合"],
             "得分": [health_battery, health_age, health_hours, health_service, health]})
-        colors = ["#C58A2A" if d == "综合" else "#3FA8B8" for d in parts["维度"]]
+        colors = ["#F59E0B" if d == "综合" else "#93B4FF" for d in parts["维度"]]
         bar = go.Figure(go.Bar(x=parts["得分"], y=parts["维度"], orientation="h",
                                marker_color=colors,
                                text=[f"{v:.0f}" for v in parts["得分"]], textposition="outside"))
@@ -682,7 +721,7 @@ if page == "飞机状态":
 
 # ================= 2. 能不能飞 =================
 elif page == "起飞决策":
-    hero("02", "PRE-FLIGHT", "今天这趟，到底能不能飞",
+    hero("02", "PRE-FLIGHT", "起飞决策",
          "填当天风、能见度、电量和任务，系统先算够不够飞完，再给能飞、谨慎、别飞的结论和调整办法。",
          ["续航", "风险", "检查清单"])
 
@@ -882,7 +921,7 @@ elif page == "起飞决策":
         vals = [prob_map.get(k, 0) for k in rank]
         bar = go.Figure(go.Bar(
             x=rank, y=vals,
-            marker_color=["#0A7E90", "#C58A2A", "#CB4F3B", "#CB4F3B"],
+            marker_color=["#4D6BFE", "#F59E0B", "#DC2626", "#DC2626"],
             text=[f"{v:.0%}" for v in vals], textposition="outside"))
         bar.update_layout(title="模型给出的四档概率", showlegend=False,
                           yaxis_tickformat=".0%", xaxis_title="", yaxis_title="")
@@ -916,7 +955,7 @@ elif page == "起飞决策":
 
 # ================= 3. 任务规划 =================
 elif page == "任务规划":
-    hero("03", "MISSION PLAN", "这块地，要飞几趟才拍完",
+    hero("03", "MISSION PLAN", "任务规划",
          "填场地和重叠率，算清每像素精度、要拍多少张、飞多久、带几块电池，再决定要不要分段作业。",
          ["精度", "航线", "电池预算"])
 
@@ -986,7 +1025,7 @@ elif page == "任务规划":
         ys += [y, y, None]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=CYAN, width=2), name="航线"))
-    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0A7E90", width=1))
+    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#4D6BFE", width=1))
     fig.update_layout(title=f"{site_l} × {site_w} m 场地，{lines} 条航线", xaxis_title="m", yaxis_title="m",
                       yaxis=dict(scaleanchor="x", scaleratio=1), showlegend=False)
     chart(fig, 360)
@@ -1011,7 +1050,7 @@ elif page == "任务规划":
 
 # ================= 4. 飞完复盘 =================
 elif page == "飞行复盘":
-    hero("04", "FLIGHT REVIEW", "这一趟，到底飞得怎么样",
+    hero("04", "FLIGHT REVIEW", "飞行复盘",
          "上传记录或直接用样例，识别四种飞行方式，标出异常片段，告诉你下次怎么飞更省电。",
          ["模式识别", "异常片段", "复盘报告"])
 
@@ -1053,7 +1092,7 @@ elif page == "飞行复盘":
                             "模式": [names[i][0] for i in cnt.index]})
         pie = px.pie(dfc, names="模式", values="片段数", hole=0.55,
                      color="模式", title="这次飞行的时间都花在哪",
-                     color_discrete_sequence=["#0A7E90", "#3FA8B8", "#93A6B2", "#C58A2A"])
+                     color_discrete_sequence=["#4D6BFE", "#93B4FF", "#93A6B2", "#F59E0B"])
         pie.update_traces(textinfo="percent+label", showlegend=False)
         chart(pie, 330)
     with c2:
@@ -1063,7 +1102,7 @@ elif page == "飞行复盘":
                             "异常": np.where(anom, "异常片段", "正常")})
         sca = px.scatter(dfa, x="x", y="y", color="异常",
                          hover_data={"模式": True, "x": False, "y": False},
-                         color_discrete_map={"正常": "#8A929C", "异常": "#CB4F3B"})
+                         color_discrete_map={"正常": "#94A3B8", "异常": "#DC2626"})
         sca.update_traces(marker=dict(size=5, opacity=0.7))
         sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
         chart(sca, 330)
@@ -1095,7 +1134,7 @@ elif page == "飞行复盘":
              ("航迹弯曲，可能有绕飞或干扰" if r["轨迹直线度"] < df["轨迹直线度"].quantile(0.1) else
               "速度突变，操作偏急")), axis=1)
         show = dfx[feats + ["说明"]].head(12)
-        st.dataframe(show, width="stretch", hide_index=True)
+        table(show.to_dict("records"))
         st.caption(f"共筛出 {len(dfx)} 段异常（{anom_rate:.1%}），占比较高说明这次飞行整体偏激进。")
     else:
         st.success("没有检出异常片段，这次飞得很稳。")
@@ -1124,7 +1163,7 @@ elif page == "飞行复盘":
 
 # ================= 4. 出故障了 =================
 elif page == "故障自检":
-    hero("05", "DIAGNOSIS", "哪里不对，先别急着送修",
+    hero("05", "DIAGNOSIS", "故障自检",
          "把遥控器上的读数填进来，按历史故障数据排可能的原因，先判断还能不能飞、要不要送修。",
          ["原因排序", "处置", "维修费"])
 
@@ -1161,11 +1200,11 @@ elif page == "故障自检":
                     f"最可能的问题：{top}，概率 {pm[top]:.0%}。先按下面的步骤处理，不要带病继续飞。")
 
         order = sorted(pm, key=pm.get, reverse=True)
-        cmap = {"正常": "#0A7E90", "电机过热": "#CB4F3B", "电池异常": "#CB4F3B",
-                "信号丢失": "#C58A2A", "GPS 漂移": "#3FA8B8"}
+        cmap = {"正常": "#4D6BFE", "电机过热": "#DC2626", "电池异常": "#DC2626",
+                "信号丢失": "#F59E0B", "GPS 漂移": "#93B4FF"}
         bar = go.Figure(go.Bar(
             x=[pm[k] for k in order], y=order, orientation="h",
-            marker_color=[cmap.get(k, "#8A929C") for k in order],
+            marker_color=[cmap.get(k, "#94A3B8") for k in order],
             text=[f"{pm[k]:.0%}" for k in order], textposition="outside"))
         bar.update_layout(title="故障概率排序", xaxis_tickformat=".0%",
                           xaxis_title="", yaxis_title="", xaxis_range=[0, 1.15], showlegend=False)
@@ -1190,7 +1229,7 @@ elif page == "故障自检":
 
 # ================= 6. 电池台账 =================
 elif page == "电池台账":
-    hero("06", "BATTERY LOG", "哪块电池能用，哪块该退役",
+    hero("06", "BATTERY LOG", "电池台账",
          "多块电池一起管：循环、压差、外观三项定健康，告诉你下次用哪块、哪块该校准、哪块直接停用。",
          ["循环", "压差", "轮换"])
 
@@ -1210,22 +1249,28 @@ elif page == "电池台账":
         else ("需校准" if r["diff"] > 0.1 or r["look"] == "轻微鼓包" or r["cycles"] >= 300 else "可用"), axis=1)
     dfb["剩余循环"] = (400 - dfb["cycles"]).clip(lower=0)
 
-    c1, c2 = st.columns([1, 1])
-    with c1:
-        bar = go.Figure(go.Bar(
-            x=dfb["no"], y=dfb["cycles"],
-            marker_color=["#CB4F3B" if c >= 400 else "#C58A2A" if c >= 300 else "#0A7E90" for c in dfb["cycles"]],
-            text=dfb["cycles"], textposition="outside"))
-        bar.add_hline(y=400, line_dash="dash", line_color="#CB4F3B",
-                      annotation_text="厂商更换红线 400 次", annotation_position="top right",
-                      annotation_font_size=11)
-        bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
-        chart(bar, 320)
-    with c2:
-        st.dataframe(dfb[["no", "cycles", "diff", "look", "健康分", "剩余循环", "状态"]],
-                     width="stretch", hide_index=True,
-                     column_config={"no": "编号", "cycles": "循环", "diff": "压差 V",
-                                    "look": "外观", "健康分": "健康分", "剩余循环": "剩余循环", "状态": "建议"})
+    bar = go.Figure(go.Bar(
+        x=dfb["no"], y=dfb["cycles"],
+        marker_color=["#DC2626" if c >= 400 else "#F59E0B" if c >= 300 else "#4D6BFE" for c in dfb["cycles"]],
+        text=dfb["cycles"], textposition="outside"))
+    bar.add_hline(y=400, line_dash="dash", line_color="#DC2626",
+                  annotation_text="厂商更换红线 400 次", annotation_position="top right",
+                  annotation_font_size=11)
+    bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
+    chart(bar, 280)
+
+    cards = []
+    for _, r in dfb.iterrows():
+        cls = {"可用": "g", "需校准": "w", "停用报废": "d"}[r["状态"]]
+        dot = {"可用": "", "需校准": " w", "停用报废": " d"}[r["状态"]]
+        cards.append(
+            f'<div class="batc"><div class="batc-h"><span class="bd{dot}"></span>{r["no"]}'
+            f'<em class="{cls}">{r["状态"]}</em></div>'
+            f'<div class="batc-score"><b>{int(r["健康分"])}</b><span>健康分 / 100</span></div>'
+            f'<div class="batc-grid">'
+            f'<div>循环<b>{int(r["cycles"])} 次</b></div><div>剩余<b>{int(r["剩余循环"])} 次</b></div>'
+            f'<div>压差<b>{r["diff"]:.2f} V</b></div><div>外观<b>{r["look"]}</b></div></div></div>')
+    st.markdown('<div class="bat-wrap">' + "".join(cards) + '</div>', unsafe_allow_html=True)
 
     usable = dfb[dfb["状态"] == "可用"].sort_values("cycles")
     if len(usable):
@@ -1247,10 +1292,10 @@ elif page == "电池台账":
     with c1:
         life = go.Figure(go.Bar(
             x=dfb["估算容量"], y=dfb["no"], orientation="h",
-            marker_color=["#CB4F3B" if v < 80 else "#C58A2A" if v < 90 else "#0A7E90"
+            marker_color=["#DC2626" if v < 80 else "#F59E0B" if v < 90 else "#4D6BFE"
                           for v in dfb["估算容量"]],
             text=[f"{v:.0f}%" for v in dfb["估算容量"]], textposition="outside"))
-        life.add_vline(x=80, line_dash="dash", line_color="#CB4F3B",
+        life.add_vline(x=80, line_dash="dash", line_color="#DC2626",
                        annotation_text="80% 更换线", annotation_position="bottom right",
                        annotation_font_size=11)
         life.update_layout(title="按循环数估算的容量", xaxis_range=[0, 108], xaxis_title="")
@@ -1298,7 +1343,7 @@ elif page == "电池台账":
 
 # ================= 7. 保养计划 =================
 elif page == "保养计划":
-    hero("07", "CARE PLAN", "什么时候保养，要花多少钱",
+    hero("07", "CARE PLAN", "保养计划",
          "按循环、飞行小时和机龄排出保养节点，再算一年维护预算，别让小问题拖成炸机。",
          ["排期", "预算", "习惯"])
 
@@ -1340,7 +1385,7 @@ elif page == "保养计划":
                 left_txt, state = f"{due} 个月", "正常"
             rows.append({"保养项": name, "周期": f"{period} 个月", "下次": left_txt,
                          "预估费用": f"{cost} 元" if cost else "自检", "状态": state})
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        table(rows)
         st.caption("“下次”按上次保养月份推算；改设备档案里的保养月份可重新排期。")
 
     section("年度预算")
@@ -1369,7 +1414,7 @@ elif page == "保养计划":
 
 # ================= 8. 我的档案 =================
 elif page == "我的档案":
-    hero("08", "PROFILE HUB", "一个账号，多架飞机各自有档案",
+    hero("08", "PROFILE HUB", "我的档案",
          "每一架飞机单独记机型、飞行小时、电池和保养月份；出门前选对档案，所有判断都按这一架算。",
          ["多档案", "一键切换", "导入导出"])
 
@@ -1377,7 +1422,7 @@ elif page == "我的档案":
     names = list(st.session_state.profiles)
     lp = p.get("last_preflight")
     st.markdown(
-        f'<div class="card" style="border-left-color:#0A7E90">'
+        f'<div class="card" style="border-left-color:#4D6BFE">'
         f'<h4 style="font-size:17px">{p["name"]}</h4>'
         f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
         f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
@@ -1405,8 +1450,8 @@ elif page == "我的档案":
                      "累计小时": f'{d["hours"]} h', "电池循环": f'{d["cycles"]} 次',
                      "电池块数": len(d.get("batteries", [])),
                      "上次评估": lp["level"] if lp else "未评估"})
-    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-    st.caption("手机窄屏下表格可左右滑动查看。")
+    table(rows)
+    st.caption("手机窄屏下可左右滑动查看全部列。")
 
     section("新建一架飞机")
     with st.expander("填写新档案", expanded=len(names) == 1):
@@ -1525,7 +1570,7 @@ elif page == "我的档案":
 
 # ================= 9. 使用分析 =================
 elif page == "使用分析":
-    hero("09", "INSIGHTS", "这架飞机的习惯，记录会自己说话",
+    hero("09", "INSIGHTS", "使用分析",
          "把每次起飞评估和飞行复盘攒起来，按当前档案算可飞率、风险趋势、异常率与电池衰减，给出只针对这架飞机的建议。",
          ["档案视角", "趋势", "针对性建议"])
 
@@ -1560,7 +1605,7 @@ elif page == "使用分析":
                 cnt = dfp["level"].value_counts().reindex(order).fillna(0)
                 bar = go.Figure(go.Bar(
                     x=cnt.index, y=cnt.values,
-                    marker_color=["#0A7E90", "#C58A2A", "#CB4F3B", "#CB4F3B"],
+                    marker_color=["#4D6BFE", "#F59E0B", "#DC2626", "#DC2626"],
                     text=[f"{int(v)}" for v in cnt.values], textposition="outside"))
                 bar.update_layout(title="起飞评估等级分布", yaxis_title="次数", xaxis_title="")
                 chart(bar, 300)
@@ -1571,7 +1616,7 @@ elif page == "使用分析":
                 dfp["月"] = dfp["时间"].dt.strftime("%Y-%m")
                 g = dfp.groupby("月").apply(lambda x: (x["level"] == "低风险").mean(), include_groups=False)
                 line = go.Figure(go.Scatter(x=g.index, y=g.values, mode="lines+markers",
-                                            line=dict(color="#0A7E90", width=2.4),
+                                            line=dict(color="#4D6BFE", width=2.4),
                                             marker=dict(size=7), fill="tozeroy",
                                             fillcolor="rgba(34,211,238,.10)"))
                 line.update_layout(title="每月可飞率", yaxis_tickformat=".0%",
@@ -1588,10 +1633,10 @@ elif page == "使用分析":
                 trend = go.Figure()
                 trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["anomaly_rate"] * 100,
                                            mode="lines+markers", name="异常片段占比",
-                                           line=dict(color="#CB4F3B", width=2)))
+                                           line=dict(color="#DC2626", width=2)))
                 trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["hover_share"] * 100,
                                            mode="lines+markers", name="悬停占比",
-                                           line=dict(color="#536A7C", width=2)))
+                                           line=dict(color="#64748B", width=2)))
                 trend.update_layout(title="异常率与悬停占比", yaxis_title="%", xaxis_title="")
                 chart(trend, 300)
             with c2:
@@ -1605,7 +1650,7 @@ elif page == "使用分析":
                     bats = bats.sort_values("健康分")
                     b = go.Figure(go.Bar(
                         x=bats["健康分"], y=bats["no"], orientation="h",
-                        marker_color=["#CB4F3B" if s < 60 else "#C58A2A" if s < 80 else "#0A7E90"
+                        marker_color=["#DC2626" if s < 60 else "#F59E0B" if s < 80 else "#4D6BFE"
                                       for s in bats["健康分"]],
                         text=bats["健康分"], textposition="outside"))
                     b.update_layout(title="电池健康排序", xaxis_range=[0, 108], xaxis_title="")
@@ -1673,7 +1718,7 @@ elif page == "使用分析":
             "复盘次数": len(rf),
             "平均异常率": f"{sum(x['anomaly_rate'] for x in rf) / len(rf):.1%}" if rf else "—",
         })
-    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    table(rows)
     if len(rows) > 1:
         st.caption("哪架飞机更省心、哪架更容易出状况，一眼能对比出来。")
 
@@ -1690,7 +1735,7 @@ elif page == "使用分析":
 
 # ================= 10. 合规与证件 =================
 elif page == "合规与证件":
-    hero("10", "COMPLIANCE", "先合规，再起飞",
+    hero("10", "COMPLIANCE", "合规与证件",
          "实名登记、责任险、执照、常飞空域集中在一处；快到期会提前提醒，起飞评估也会把过期证件算进风险。",
          ["到期提醒", "证件归档", "空域自查"])
 
