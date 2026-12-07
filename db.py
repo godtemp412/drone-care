@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS profiles(
     note TEXT DEFAULT '',
     checks TEXT DEFAULT '[]',
     custom TEXT DEFAULT '[]',
+    meta TEXT DEFAULT '{}',
     created_at TEXT, updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS batteries(
@@ -65,6 +66,8 @@ class DB:
                 c.execute("ALTER TABLE profiles ADD COLUMN checks TEXT DEFAULT '[]'")
             if "custom" not in cols:
                 c.execute("ALTER TABLE profiles ADD COLUMN custom TEXT DEFAULT '[]'")
+            if "meta" not in cols:
+                c.execute("ALTER TABLE profiles ADD COLUMN meta TEXT DEFAULT '{}'")
             c.commit()
 
     def _conn(self):
@@ -83,6 +86,7 @@ class DB:
             d = {k: r[k] for k in ["name"] + PROFILE_COLS}
             d["checks"] = json.loads(r["checks"] or "[]")
             d["custom"] = json.loads(r["custom"] or "[]")
+            d["meta"] = json.loads(r["meta"] or "{}")
             d["batteries"] = [dict(no=b["no"], cycles=b["cycles"], diff=b["diff"], look=b["look"])
                               for b in bats if b["profile"] == r["name"]]
             lp = next((p for p in pfs if p["profile"] == r["name"]), None)
@@ -98,12 +102,13 @@ class DB:
             exist = c.execute("SELECT created_at FROM profiles WHERE name=?", (p["name"],)).fetchone()
             c.execute(
                 "INSERT OR REPLACE INTO profiles(name,model,capacity,endurance,cruise,buy_year,"
-                "cycles,hours,last_service,note,checks,custom,created_at,updated_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "cycles,hours,last_service,note,checks,custom,meta,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (p["name"], p["model"], p["capacity"], p["endurance"], p["cruise"],
                  p["buy_year"], p["cycles"], p["hours"], p["last_service"],
                  p.get("note", ""), json.dumps(p.get("checks") or [], ensure_ascii=False),
                  json.dumps(p.get("custom") or [], ensure_ascii=False),
+                 json.dumps(p.get("meta") or {}, ensure_ascii=False),
                  exist["created_at"] if exist else _now(), _now()))
             c.executemany(
                 "INSERT OR REPLACE INTO batteries(profile,no,cycles,diff,look,updated_at) "

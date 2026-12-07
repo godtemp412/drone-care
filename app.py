@@ -5,7 +5,7 @@
 运行：streamlit run app.py
 """
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -330,6 +330,7 @@ def make_profile(name, **kw):
     d["last_preflight"] = None
     d["checks"] = list(kw.get("checks") or [])
     d["custom"] = list(kw.get("custom") or [])
+    d["meta"] = dict(kw.get("meta") or {})
     return d
 
 
@@ -370,6 +371,12 @@ CHECK_LIB = {
 }
 ALL_ITEMS = [i for g in CHECK_LIB.values() for i in g]
 
+TASK_EXTRAS = {
+    "航拍": ["云台卡扣锁紧、镜头洁净", "存储卡剩余 ≥32G 且已格式化", "按光线装好 ND 滤镜"],
+    "巡检": ["避障与感知镜头洁净", "航线附近无强电磁干扰源", "图传与电量满足往返"],
+    "测绘": ["RTK 基站或网络 RTK 已固定", "航线高度与重叠率已复核", "相机曝光与参数已锁定"],
+}
+
 # ---------------- 侧栏 ----------------
 with st.sidebar:
     st.markdown("### 🛰️ DroneCare")
@@ -387,9 +394,12 @@ with st.sidebar:
         f'<div class="mt">{p["model"]} · {p["endurance"]} min · {p["cycles"]} 循环</div></div>',
         unsafe_allow_html=True)
 
-    page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检",
-                             "电池台账", "保养计划", "我的档案", "使用分析"],
-                    label_visibility="collapsed")
+    if p.get("meta", {}).get("onboarded"):
+        page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检",
+                                 "电池台账", "保养计划", "我的档案", "使用分析", "合规与证件"],
+                        label_visibility="collapsed")
+    else:
+        page = "飞机状态"
     st.divider()
     bat_left = max(0, 100 - p["cycles"] / 400 * 100)
     last = p.get("last_preflight")
@@ -402,6 +412,44 @@ with st.sidebar:
         unsafe_allow_html=True)
 
 # ================= 1. 我的飞机 =================
+# ---------------- 首次使用引导 ----------------
+if not st.session_state.profile.get("meta", {}).get("onboarded"):
+    hero("00", "SETUP", "先花 40 秒，把这架飞机登记进来",
+         "后面所有判断都按这架飞机算。只要填一次，之后在「我的档案」里随时能改。",
+         ["一次填完", "可跳过", "随时修改"])
+    with st.form("onboard_form"):
+        o1, o2 = st.columns(2)
+        scene = o1.selectbox("主要拿它做什么", ["航拍创作", "巡检/作业", "测绘", "学习练习", "其他"])
+        exp = o2.selectbox("飞行经验", ["刚上手", "飞过一阵", "老手"])
+        o3, o4 = st.columns(2)
+        home_area = o3.text_input("常飞区域", placeholder="如：浑河沿岸、公司屋顶")
+        reg_status = o4.selectbox("实名登记", ["已登记", "还没登记", "不确定"])
+        o5, o6 = st.columns(2)
+        reg_no = o5.text_input("登记编号（没有可留空）", placeholder="UOM 生成的登记号")
+        has_ins = o6.checkbox("已买责任险", value=False)
+        ins = o6.date_input("保险到期", value=date.today() + timedelta(days=365),
+                            disabled=not has_ins)
+        st.caption("这些信息只存在本地数据库，用来做到期提醒和检查清单，不会上传到第三方。")
+        if st.form_submit_button("保存并开始使用", width="stretch", type="primary"):
+            meta = dict(st.session_state.profile.get("meta", {}))
+            meta.update(scene=scene, experience=exp, home_area=home_area,
+                        reg_status=reg_status, reg_no=reg_no,
+                        insurance_expire=ins.isoformat() if has_ins else "",
+                        onboarded=True)
+            st.session_state.profile["meta"] = meta
+            extra = TASK_EXTRAS.get(scene, [])
+            st.session_state.profile["checks"] = list(dict.fromkeys([i for g in CHECK_LIB.values() for i in g[:3]] + extra))
+            st.session_state.profile["custom"] = list(dict.fromkeys(extra))
+            sync_profile(st.session_state.profile)
+            st.rerun()
+    if st.button("先跳过，直接进入", width="content"):
+        meta = dict(st.session_state.profile.get("meta", {}))
+        meta["onboarded"] = True
+        st.session_state.profile["meta"] = meta
+        sync_profile(st.session_state.profile)
+        st.rerun()
+    st.stop()
+
 if page == "飞机状态":
     hero("01", "DEVICE STATUS", "这架飞机，现在还稳不稳",
          "录一次机型、电池循环和飞行小时，后面每个判断都按这架飞机的真实状态算，不再用通用参数。",
@@ -436,6 +484,25 @@ if page == "飞机状态":
 
     hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
          ("AGE", f"{age} 年"), ("HOURS", f'{p["hours"]} h')])
+
+    meta_h = p.get("meta", {})
+    worst_b = min(p.get("batteries", []), key=lambda b: b["cycles"]) if p.get("batteries") else None
+    ins_txt = "未填写"
+    if meta_h.get("insurance_expire"):
+        try:
+            dd = (date.fromisoformat(meta_h["insurance_expire"]) - date.today()).days
+            ins_txt = f"剩余 {dd} 天" if dd >= 0 else "已过期"
+        except Exception:
+            ins_txt = "日期有误"
+    section("飞行前先看三件事")
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        card("① 合规", f'登记：{meta_h.get("reg_status") or "未填写"}｜保险：{ins_txt}。'
+                       + ("去「合规与证件」补齐。" if (meta_h.get("reg_status") != "已登记" or ins_txt in ("未填写", "已过期")) else "状态正常。"))
+    with k2:
+        card("② 电池", f'最年轻的是 {worst_b["no"]}，{worst_b["cycles"]} 次循环。' if worst_b else "还没登记电池。")
+    with k3:
+        card("③ 上次评估", f'{p["last_preflight"]["time"]} · {p["last_preflight"]["level"]}。' if p.get("last_preflight") else "还没做过，出门前先跑一次。")
 
     if p.get("last_preflight"):
         lp = p["last_preflight"]
@@ -537,6 +604,13 @@ elif page == "起飞决策":
                 "本次要检查哪些项（可增可减，点右侧 × 移除）", all_items,
                 default=[x for x in default_items if x in all_items],
                 key=f"pick_{ver}", placeholder="选择检查项，或用上方预设")
+            if st.button(f"按「{mission}」任务补 3 项", width="content"):
+                extra = TASK_EXTRAS.get(mission, [])
+                if extra:
+                    p["custom"] = list(dict.fromkeys(list(p.get("custom", [])) + extra))
+                    p["checks"] = list(dict.fromkeys(picked + extra))
+                    st.session_state.check_ver = ver + 1
+                    st.rerun()
             with st.form("add_check_form", clear_on_submit=True):
                 fa, fb = st.columns([3, 1])
                 new_item = fa.text_input("添加自己的检查项", placeholder="例如：机腹下视避障镜头已擦净",
@@ -624,6 +698,20 @@ elif page == "起飞决策":
     if hard_stop:
         level = "极高风险"
 
+    meta_now = p.get("meta", {})
+    comp_issues = []
+    if meta_now.get("reg_status") == "还没登记":
+        comp_issues.append("实名登记还没完成")
+    ins_raw = meta_now.get("insurance_expire", "")
+    try:
+        ins_day = date.fromisoformat(ins_raw)
+        if (ins_day - date.today()).days < 0:
+            comp_issues.append(f"责任险已于 {ins_day.isoformat()} 到期")
+    except Exception:
+        pass
+    if comp_issues and rank.index(level) < 2:
+        level = "高风险"
+
     with right:
         section("结论")
         kind, title, msg = RISK_ADVICE[level]
@@ -642,6 +730,7 @@ elif page == "起飞决策":
             reasons.append(f"计划飞 {dur} 分钟，但按当前电量只够 {round(usable_min)} 分钟")
         if pass_rate < 1:
             reasons.append(f"航前检查还有 {miss} 项没确认")
+        reasons.extend(comp_issues)
         if not reasons:
             reasons.append("各项条件都在安全范围内")
         note = ""
@@ -1023,6 +1112,34 @@ elif page == "电池台账":
                 f"循环 {worst['cycles']} 次、压差 {worst['diff']} V、外观{worst['look']}。"
                 + ("鼓包或压差超过 0.15 V 时不要充电，隔离到通风处按危废处理。" if worst["状态"] == "停用报废"
                    else "先做一次标准充放电：飞到 15% 落地，静置 2 小时后充满，再看压差是否回到 0.1 V 以内。"))
+
+    section("寿命预测")
+    dfb["估算容量"] = (100 - dfb["cycles"] * 0.04).clip(lower=0).round(1)
+    dfb["距 80% 还剩"] = ((dfb["估算容量"] - 80) / 0.04).clip(lower=0).round(0)
+    c1, c2 = st.columns([1.1, 1])
+    with c1:
+        life = go.Figure(go.Bar(
+            x=dfb["估算容量"], y=dfb["no"], orientation="h",
+            marker_color=["#ef4444" if v < 80 else "#f59e0b" if v < 90 else "#14b8a6"
+                          for v in dfb["估算容量"]],
+            text=[f"{v:.0f}%" for v in dfb["估算容量"]], textposition="outside"))
+        life.add_vline(x=80, line_dash="dash", line_color="#ef4444",
+                       annotation_text="80% 更换线", annotation_position="bottom right",
+                       annotation_font_size=11)
+        life.update_layout(title="按循环数估算的容量", xaxis_range=[0, 108], xaxis_title="")
+        chart(life, 300)
+    with c2:
+        young = dfb.sort_values("cycles").iloc[0]
+        weak = dfb.sort_values("估算容量").iloc[0]
+        st.markdown(
+            f"- 最年轻的 **{young['no']}** 估算容量 **{young['估算容量']:.0f}%**，"
+            f"到 80% 还剩约 **{int(young['距 80% 还剩'])} 次循环**，按每周 2 次约 "
+            f"**{young['距 80% 还剩'] / 104:.1f} 年**（纯循环口径，不含日历老化）。\n"
+            f"- 最弱的是 **{weak['no']}**：估算 **{weak['估算容量']:.0f}%**，"
+            + ("已经跌破 80%，不要再执行远距离任务。\n" if weak["估算容量"] < 80
+               else f"距 80% 还有约 {int(weak['距 80% 还剩'])} 个循环。\n")
+            + "- 长期存放充到 **40%–65%**，每 3 个月做一次完整充放；满电或空电存放超过 10 天都会加速衰减。")
+        st.caption("容量按每 100 次循环衰减约 4% 估算，实际以大疆 App 的 FCC（满充容量）为准。")
 
     with st.expander("登记一块电池"):
         with st.form("add_battery"):
@@ -1440,3 +1557,78 @@ elif page == "使用分析":
                                export.to_csv(index=False).encode("utf-8-sig"),
                                file_name=f"{p['name']}_使用记录.csv", width="stretch")
         st.caption("数据库文件 data/dronecare.db；云端容器重建会重置，重要数据请定期导出。")
+
+# ================= 10. 合规与证件 =================
+elif page == "合规与证件":
+    hero("10", "COMPLIANCE", "先合规，再起飞",
+         "实名登记、责任险、执照、常飞空域集中在一处；快到期会提前提醒，起飞评估也会把过期证件算进风险。",
+         ["到期提醒", "证件归档", "空域自查"])
+
+    meta = dict(p.get("meta", {}))
+    reg_ok = meta.get("reg_status") == "已登记" and bool(meta.get("reg_no"))
+    ins_raw = meta.get("insurance_expire", "")
+    ins_day, ins_days = None, None
+    if ins_raw:
+        try:
+            ins_day = date.fromisoformat(ins_raw)
+            ins_days = (ins_day - date.today()).days
+        except Exception:
+            ins_day = None
+    lic = meta.get("license") or "未填写"
+
+    hud([("实名登记", "已完成" if reg_ok else "待完成"),
+         ("责任险", ("剩 %d 天" % ins_days) if ins_days is not None and ins_days >= 0 else ("已过期" if ins_days is not None else "未填写")),
+         ("执照", lic), ("常飞区域", meta.get("home_area") or "未填写")])
+
+    section("证件状态")
+    if reg_ok:
+        verdict("safe", "REGISTRATION", "实名登记有效", f'登记号 {meta.get("reg_no")}。机身二维码建议打印张贴，便于地面核查。')
+    else:
+        verdict("warn", "REGISTRATION", "实名登记还没补齐",
+                "在 UOM 平台（uom.caac.gov.cn）完成登记，生成二维码贴机身；登记后再到公安小程序备案。")
+    if ins_days is None:
+        card("责任险未填写", "经营性飞行和小型以上无人机的非经营性飞行，按规定要投保责任险。把到期日填进来，系统会提前 30 天提醒。")
+    elif ins_days < 0:
+        verdict("stop", "INSURANCE", f"责任险已过期 {abs(ins_days)} 天", "过期期间飞行，发生事故要自己承担全部损失，先去续保。")
+    elif ins_days <= 30:
+        verdict("warn", "INSURANCE", f"责任险还有 {ins_days} 天到期", "建议本周续保，避免出现空档期。")
+    else:
+        verdict("safe", "INSURANCE", f"责任险有效，剩余 {ins_days} 天", f"到期日 {ins_day.isoformat()}，系统会在 30 天内再次提醒。")
+
+    section("更新证件信息")
+    with st.form("compliance_form"):
+        c1, c2 = st.columns(2)
+        f_reg = c1.selectbox("实名登记状态", ["已登记", "还没登记", "不确定"],
+                             index=["已登记", "还没登记", "不确定"].index(meta.get("reg_status", "不确定")))
+        f_no = c2.text_input("登记编号", meta.get("reg_no", ""))
+        c3, c4 = st.columns(2)
+        f_lic = c3.selectbox("执照 / 资质",
+                             ["未取得", "无需执照（微型/轻型）", "培训合格证", "CAAC 执照"],
+                             index=["未取得", "无需执照（微型/轻型）", "培训合格证", "CAAC 执照"].index(lic)
+                             if lic in ["未取得", "无需执照（微型/轻型）", "培训合格证", "CAAC 执照"] else 0)
+        f_area = c4.text_input("常飞区域", meta.get("home_area", ""))
+        c5, c6 = st.columns(2)
+        f_has = c5.checkbox("已投保责任险", value=bool(ins_raw))
+        f_date = c6.date_input("保险到期日",
+                               value=ins_day if ins_day else date.today() + timedelta(days=365),
+                               disabled=not f_has)
+        if st.form_submit_button("保存证件信息", width="stretch", type="primary"):
+            meta.update(reg_status=f_reg, reg_no=f_no, license=f_lic,
+                        home_area=f_area,
+                        insurance_expire=f_date.isoformat() if f_has else "")
+            p["meta"] = meta
+            sync_profile(p)
+            st.success("已更新，起飞评估会按新状态判断")
+            st.rerun()
+
+    section("空域自查（每次换场地重做一遍）")
+    st.markdown(
+        "1. 打开 [UOM 平台](https://uom.caac.gov.cn) 或它的手机 App，查当前位置是否在适飞空域。\n"
+        "2. 微型 ≤50 m、轻型 ≤120 m、视距内、非商业，在适飞空域内通常无需单独申请；超出就要提前报备。\n"
+        "3. 机场净空区、人员密集区、临时管制区一律避开；不确定就换点。\n"
+        "4. 到 [公安管理平台](https://uom.caac.gov.cn) 完成备案，机身贴好登记二维码。")
+    if st.button("把合规项加入我的检查清单", width="content"):
+        extra = ["已完成实名登记", "空域已确认或已报备", "责任保险在有效期"]
+        p["checks"] = list(dict.fromkeys(list(p.get("checks", [])) + extra))
+        sync_profile(p)
+        st.success("已加入，下次起飞检查会带上这三项")
