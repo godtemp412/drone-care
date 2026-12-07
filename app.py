@@ -560,7 +560,8 @@ with st.sidebar:
         st.markdown('<div class="side-bottom"><div class="side-label">当前档案</div>', unsafe_allow_html=True)
         names = list(st.session_state.profiles)
         idx = names.index(st.session_state.active) if st.session_state.active in names else 0
-        sel = st.selectbox("当前档案", names, index=idx, label_visibility="collapsed")
+        sel = st.selectbox("当前档案", names, index=idx, label_visibility="collapsed",
+                        key=f"profile_sel_{st.session_state.active}")
         if sel != st.session_state.active:
             st.session_state.active = sel
             st.rerun()
@@ -1474,12 +1475,14 @@ elif page == "我的档案":
                 if nm in st.session_state.profiles:
                     st.error(f"已有名为「{nm}」的档案，换一个名字。")
                 else:
-                    st.session_state.profiles[nm] = make_profile(
+                    fresh = make_profile(
                         nm, model=new_model, note=new_note, endurance=int(new_end),
                         hours=int(new_hours), cycles=int(new_cycles), capacity=int(new_cap),
                         cruise=float(new_cruise), buy_year=int(new_year),
                         last_service=int(new_service))
-                    sync_profile(st.session_state.profiles[nm])
+                    fresh.setdefault("meta", {})["onboarded"] = True
+                    st.session_state.profiles[nm] = fresh
+                    sync_profile(fresh)
                     st.session_state.active = nm
                     st.success(f"已建立「{nm}」")
                     st.rerun()
