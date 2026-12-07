@@ -45,83 +45,116 @@ RADAR_B64 = _b64("radar.jpg")
 CORE_B64 = _b64("core.jpg")
 HERO_CSS = ""
 if CITY_B64:
-    HERO_CSS += (".hero.bg-city{background-image:linear-gradient(90deg,rgba(4,18,31,.97) 0%,"
-                 "rgba(5,22,34,.90) 44%,rgba(6,25,40,.38) 100%),url('data:image/jpeg;base64,"
-                 + CITY_B64 + "');background-size:cover;background-position:center right}")
+    HERO_CSS += ".hero-art.bg-city{background-image:url('data:image/jpeg;base64," + CITY_B64 + "')}"
 if RADAR_B64:
-    HERO_CSS += (".hero.bg-radar{background-image:linear-gradient(90deg,rgba(4,18,31,.96) 0%,"
-                 "rgba(5,22,34,.86) 44%,rgba(6,25,40,.30) 100%),url('data:image/jpeg;base64,"
-                 + RADAR_B64 + "');background-size:cover;background-position:center right}")
+    HERO_CSS += ".hero-art.bg-radar{background-image:url('data:image/jpeg;base64," + RADAR_B64 + "')}"
 if CORE_B64:
-    HERO_CSS += (".hero.bg-core{background-image:linear-gradient(90deg,rgba(4,18,31,.96) 0%,"
-                 "rgba(5,22,34,.88) 44%,rgba(6,25,40,.34) 100%),url('data:image/jpeg;base64,"
-                 + CORE_B64 + "');background-size:cover;background-position:center right}")
+    HERO_CSS += ".hero-art.bg-core{background-image:url('data:image/jpeg;base64," + CORE_B64 + "')}"
 
-CYAN = "#22d3ee"
-TEAL = "#0f766e"
+CYAN = "#2F7C75"
+TEAL = "#0E5A5A"
 
 CSS = """
 <style>
-.block-container{padding-top:1.4rem;max-width:1280px}
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 30px 24px;
-background:radial-gradient(1200px 400px at 15% -40%,#0e7490 0%,transparent 60%),linear-gradient(135deg,#04121f 0%,#08253b 55%,#0b2f45 100%);
-border:1px solid rgba(34,211,238,.28);box-shadow:0 18px 40px -24px rgba(8,47,73,.65);margin-bottom:18px}
-.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(34,211,238,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.07) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
-.hero-tag{position:relative;display:inline-flex;align-items:center;gap:8px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#67e8f9;border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:5px 11px 5px 5px;margin-bottom:14px}
-.idx{display:inline-flex;align-items:center;justify-content:center;background:#22d3ee;color:#04121f;font-weight:800;border-radius:999px;padding:3px 8px;letter-spacing:.05em}
-.hero h1{position:relative;color:#f0f9ff;font-size:31px;font-weight:700;margin:0 0 8px;letter-spacing:.5px}
-.hero p{position:relative;color:#94a3b8;font-size:14px;margin:0;max-width:820px;line-height:1.7}
-.chips{position:relative;margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
-.chip{font:600 11.5px/1 ui-monospace,monospace;color:#a5f3fc;background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.25);padding:7px 11px;border-radius:8px}
-.hud{display:flex;gap:10px;flex-wrap:wrap;background:#061a29;border:1px solid rgba(34,211,238,.22);border-radius:12px;padding:12px 14px;margin:4px 0 18px}
-.hud div{font:600 12px/1.5 ui-monospace,monospace;color:#7dd3fc;letter-spacing:.06em}
-.hud b{color:#e0f2fe}
-.card{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #22d3ee;border-radius:14px;padding:16px 18px;box-shadow:0 6px 18px -14px rgba(15,23,42,.35);margin-bottom:12px}
-.card h4{margin:0 0 6px;font-size:14.5px;color:#0f172a}
-.card p{margin:0;font-size:13px;color:#475569;line-height:1.7}
-.verdict{border-radius:14px;padding:18px 22px;margin:6px 0 18px;border:1px solid}
-.v-safe{background:linear-gradient(90deg,#ecfdf5,#f0fdfa);border-color:#99f6e4}
-.v-warn{background:linear-gradient(90deg,#fffbeb,#fefce8);border-color:#fde68a}
-.v-stop{background:linear-gradient(90deg,#fef2f2,#fff1f2);border-color:#fecaca}
-.verdict .lv{font:700 11px/1 ui-monospace,monospace;letter-spacing:.16em;margin-bottom:8px}
-.v-safe .lv{color:#0f766e}.v-warn .lv{color:#b45309}.v-stop .lv{color:#b91c1c}
-.verdict h3{margin:0 0 6px;font-size:19px;color:#0f172a}
-.verdict p{margin:0;font-size:13.5px;color:#334155;line-height:1.7}
-.sec{font-size:16px;font-weight:700;color:#0f172a;border-left:4px solid #22d3ee;padding-left:10px;margin:22px 0 12px}
-.kv{font:600 12px/1.9 ui-monospace,monospace;color:#64748b}
-.ring{width:190px;height:190px;border-radius:50%;background:conic-gradient(#22d3ee calc(var(--p)*1%),#e2e8f0 0);display:flex;align-items:center;justify-content:center;margin:10px auto 4px;box-shadow:inset 0 0 0 1px rgba(15,118,110,.12)}
-.ring .in{width:136px;height:136px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 10px -6px rgba(15,23,42,.3)}
-.ring b{font:700 32px/1 ui-monospace,monospace;color:#0f172a}
-.ring span{font-size:10px;color:#64748b;margin-top:8px;letter-spacing:.14em}
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#04121f,#072032)}
-[data-testid="stSidebar"] *{color:#cbd5e1}
-.side-bar{height:6px;border-radius:6px;background:rgba(148,163,184,.25);margin:10px 0 8px;overflow:hidden}
-.side-bar span{display:block;height:6px;background:linear-gradient(90deg,#22d3ee,#14b8a6)}
-[data-testid="stSidebar"] [role="radiogroup"] label{display:flex;align-items:center;padding:8px 10px;border-radius:9px;transition:background .15s}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:rgba(34,211,238,.10)}
+:root{
+ --ink:#14181F;--body:#3F4650;--mut:#7A7F87;--line:#E6E2D9;--paper:#F7F6F2;--card:#FFFFFF;
+ --teal:#0E5A5A;--teal2:#2F7C75;--teal-soft:#E7F0ED;--amber:#A9762B;--rust:#A3483B;--steel:#5B7186;
+}
+html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+[data-testid="stIconMaterial"]{font-family:"Material Symbols Rounded","Material Icons",sans-serif!important;font-style:normal;font-weight:400!important;letter-spacing:0!important}
+.stApp{background:var(--paper)}
+.block-container{max-width:1160px;padding:2.2rem 2.4rem 4rem}
+h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
+p,li{line-height:1.74}
+[data-testid="stSidebar"]{background:#0F1720;border-right:1px solid rgba(255,255,255,.06);min-width:252px;max-width:252px}
+[data-testid="stSidebar"] *{color:#C9D2D8}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 0 20px 2px}
+.brand svg{width:26px;height:26px;flex:none;opacity:.95}
+.brand b{display:block;font-size:15px;letter-spacing:.02em;color:#F4F1E9;line-height:1.2}
+.brand small{display:block;font:600 9px/1.8 ui-monospace,monospace;letter-spacing:.2em;color:#8FA3AE;margin-top:2px}
+[data-testid="stSidebar"] [role="radiogroup"]{gap:0}
+[data-testid="stSidebar"] [role="radiogroup"]>div{padding:0}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"]{display:flex;padding:8px 12px;border-radius:8px;margin:1px 0;transition:background .15s ease}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"]>div>div:first-child{display:none}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"] p{font-size:13px;color:#C9D2D8;margin:0}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"]:hover{background:rgba(255,255,255,.05)}
+[data-testid="stSidebar"] div[data-selected="true"] label[data-testid="stRadioOption"]{background:rgba(255,255,255,.07);box-shadow:inset 2px 0 0 #C9A227}
+[data-testid="stSidebar"] div[data-selected="true"] label[data-testid="stRadioOption"] p{color:#F6F3EA;font-weight:600}
+.prof-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:11px 12px;margin:4px 0 14px}
+.prof-box .nm{font-size:12.5px;font-weight:600;color:#F2EFE8;line-height:1.4}
+.prof-box .mt{font:500 10px/1.8 ui-monospace,monospace;color:#93A6B2;letter-spacing:.04em}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"]{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:8px}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input{color:#EDEAE3!important;-webkit-text-fill-color:#EDEAE3!important;font-size:12.5px!important}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] button svg{fill:#93A6B2!important}
+.hero{display:grid;grid-template-columns:1.32fr .88fr;gap:26px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 26px 24px;margin:0 0 20px;box-shadow:0 1px 2px rgba(20,24,31,.03),0 18px 34px -30px rgba(20,24,31,.25);overflow:hidden}
+.hero-tag{display:flex;align-items:center;gap:9px;font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--mut);margin-bottom:15px}
+.idx{font:600 10.5px/1 ui-monospace,monospace;color:var(--teal);border:1px solid var(--line);padding:4px 7px;border-radius:4px;background:#FBF9F4;letter-spacing:.08em}
+.hero h1{font-size:30px;font-weight:600;color:var(--ink);line-height:1.32;margin:0 0 9px;letter-spacing:-.02em}
+.hero p{font-size:13.5px;color:var(--mut);max-width:520px;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:17px}
+.chip{font:500 11px/1 ui-monospace,monospace;color:#5C6B70;border:1px solid var(--line);background:#FBF9F4;padding:6px 9px;border-radius:6px}
+.hero-art{position:relative;border-radius:10px;overflow:hidden;min-height:186px;background-size:cover;background-position:center;border:1px solid rgba(20,24,31,.10)}
+.hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--card) 0%,rgba(255,255,255,.42) 7%,rgba(255,255,255,0) 26%)}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));border:1px solid var(--line);background:var(--card);border-radius:12px;margin:2px 0 20px;overflow:hidden}
+.hud-item{padding:12px 16px;border-right:1px solid var(--line);min-width:0}
+.hud-item:last-child{border-right:0}
+.hud-item span{display:block;font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-item b{font-size:13.5px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 12px;box-shadow:0 1px 0 rgba(20,24,31,.02)}
+.card h4{font-size:13.5px;font-weight:600;color:var(--ink);margin:0 0 6px;letter-spacing:.01em}
+.card p{font-size:12.8px;color:#5A6068;margin:0;line-height:1.75}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--teal2);border-radius:10px;padding:16px 18px;margin:8px 0 14px}
+.v-safe{border-left-color:#2F7C75}.v-warn{border-left-color:#B0812F}.v-stop{border-left-color:#A3483B}
+.verdict .lv{font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut);margin-bottom:9px}
+.verdict h3{font-size:17px;color:var(--ink);margin:0 0 5px;font-weight:600}
+.verdict p{font-size:12.8px;color:#5A6068;margin:0;line-height:1.72}
+.sec{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--ink);margin:26px 0 12px;letter-spacing:-.01em}
+.sec .dot{width:5px;height:5px;border-radius:50%;background:#C9A227;flex:none}
+.sec:after{content:"";flex:1;height:1px;background:var(--line);margin-left:2px}
+.kv{font:500 11.5px/1.9 ui-monospace,monospace;color:#7A7F87}
+.ring{width:178px;height:178px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*1%),#E8E4DA 0);display:flex;align-items:center;justify-content:center;margin:8px auto 2px;box-shadow:inset 0 0 0 1px rgba(20,24,31,.04)}
+.ring .in{width:128px;height:128px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px -10px rgba(20,24,31,.4)}
+.ring b{font:600 30px/1 ui-monospace,monospace;color:var(--ink)}
+.ring span{font:600 9px/1 ui-monospace,monospace;color:var(--mut);margin-top:9px;letter-spacing:.16em}
+.side-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.14);margin:10px 0 8px;overflow:hidden}
+.side-bar span{display:block;height:4px;background:#C9A227}
 [data-testid="stElementToolbar"]{display:none!important}
 [data-testid="stDecoration"]{display:none!important}
-.prof-box{background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.25);border-radius:12px;padding:10px 12px;margin:2px 0 10px}
-.prof-box .nm{font-size:13.5px;font-weight:700;color:#e0f2fe}
-.prof-box .mt{font:600 11px/1.7 ui-monospace,monospace;color:#7dd3fc;letter-spacing:.04em}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"]{background:rgba(34,211,238,.08)!important;border:1px solid rgba(34,211,238,.35)!important;border-radius:9px}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] input{color:#e0f2fe!important;-webkit-text-fill-color:#e0f2fe!important}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] button svg{fill:#67e8f9!important}
-.legend-note{font-size:12px;color:#64748b;margin:-6px 0 10px}
-.chk-hd{display:flex;align-items:center;gap:7px;font:700 11px/1 ui-monospace,monospace;letter-spacing:.14em;color:#0f766e;text-transform:uppercase;margin:14px 0 6px}
-.chk-hd:before{content:"";width:6px;height:6px;background:#22d3ee;border-radius:2px;transform:rotate(45deg)}
-.card{transition:transform .18s ease,box-shadow .18s ease}
-.card:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(15,23,42,.45)}
-.sec{background:linear-gradient(90deg,rgba(34,211,238,.10),transparent 55%);border-radius:6px}
-@media (max-width:900px){
- .hero{padding:18px 18px 16px}
- .hero h1{font-size:22px;line-height:1.35}
- .hero p{font-size:13px}
- .card{padding:13px 14px}
- .sec{font-size:15px}
+[data-testid="stSidebar"] .kv{color:#8FA3AE}
+.legend-note{font-size:11.5px;color:var(--mut);margin:-4px 0 10px}
+.chk-hd{display:flex;align-items:center;gap:8px;font:600 10px/1 ui-monospace,monospace;letter-spacing:.16em;color:var(--teal);text-transform:uppercase;margin:16px 0 6px}
+.chk-hd:before{content:"";width:5px;height:5px;background:#C9A227;border-radius:1px;transform:rotate(45deg)}
+[data-testid="stForm"]{background:#FCFBF7;border:1px solid var(--line);border-radius:12px;padding:18px}
+[data-testid="stExpander"]{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+[data-testid="stMultiSelect"] [data-tag]{background:#E7F0ED!important;border:1px solid #CFE0DA!important;border-radius:6px!important}
+[data-testid="stMultiSelect"] [data-tag] span{color:#0E5A5A!important;font-size:12px!important}
+[data-testid="stMultiSelect"] [data-tag] button svg{fill:#0E5A5A!important}
+[data-testid="stExpander"] summary{font-size:13px;font-weight:500;color:var(--ink)}
+.stButton>button,.stDownloadButton>button,button[kind="secondary"],button[kind="tertiary"]{border-radius:9px!important;border:1px solid var(--line)!important;background:#FFFFFF!important;color:var(--ink)!important;font-size:13px!important;font-weight:500!important;min-height:38px;box-shadow:none!important;transition:border-color .15s ease,background .15s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border-color:#CFC9BD!important;background:#FCFBF8!important}
+button[kind="primary"],.stFormSubmitButton button[kind="primary"]{background:var(--teal)!important;border-color:var(--teal)!important;color:#F6F3EA!important}
+button[kind="primary"]:hover{background:#0B4B4B!important;border-color:#0B4B4B!important}
+[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+[data-testid="stProgress"]>div>div>div{background:var(--teal)}
+[data-testid="stCaptionContainer"],.stCaption{color:var(--mut)!important;font-size:11.5px!important}
+[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+[data-testid="stMetricLabel"]{font:600 9.5px/1.4 ui-monospace,monospace!important;letter-spacing:.12em;color:var(--mut)!important;text-transform:uppercase}
+[data-testid="stMetricValue"]{font-size:19px!important;color:var(--ink)!important;font-weight:600!important}
+@media (max-width:820px){
+ .block-container{padding:1.1rem 1rem 3rem}
+ .hero{grid-template-columns:1fr;padding:20px;gap:14px}
+ .hero-art{order:2;min-height:118px;margin-top:2px}
+ .hero h1{font-size:21px;line-height:1.36}
+ .hero p{font-size:12.5px}
+ .hud{grid-template-columns:repeat(2,1fr)}
+ .hud-item{border-right:0;border-bottom:1px solid var(--line)}
+ .hud-item:nth-child(odd){border-right:1px solid var(--line)}
+ .sec{font-size:14px;margin:22px 0 10px}
+ .card{padding:14px 15px}
 }
 </style>
 """
+
 st.markdown(CSS.replace("</style>", HERO_CSS + "</style>"), unsafe_allow_html=True)
 
 
@@ -131,16 +164,18 @@ HERO_BG = {"01": "bg-core", "02": "bg-radar", "03": "bg-city", "04": "bg-core",
 
 def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
-    cls = f'hero {HERO_BG.get(idx, "bg-city")}'
+    art = HERO_BG.get(idx, "bg-city")
     st.markdown(
-        f'<div class="{cls}"><div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
-        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div></div>',
+        f'<div class="hero"><div class="hero-copy">'
+        f'<div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
+        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div></div>'
+        f'<div class="hero-art {art}"></div></div>',
         unsafe_allow_html=True,
     )
 
 
 def hud(items):
-    inner = "".join(f"<div>{k} <b>{v}</b></div>" for k, v in items)
+    inner = "".join(f'<div class="hud-item"><span>{k}</span><b>{v}</b></div>' for k, v in items)
     st.markdown(f'<div class="hud">{inner}</div>', unsafe_allow_html=True)
 
 
@@ -155,15 +190,24 @@ def card(title, body):
     st.markdown(f'<div class="card"><h4>{title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
 
 
+PALETTE = ["#0E5A5A", "#A9762B", "#5B7186", "#A3483B", "#2F7C75", "#C9A227"]
+
+
 def chart(fig, height=360, legend=True):
     has_title = bool(fig.layout.title and fig.layout.title.text)
     fig.update_layout(
         height=height,
-        margin=dict(l=8, r=8, t=42 if has_title else 12, b=58 if legend else 12),
+        margin=dict(l=6, r=8, t=44 if has_title else 12, b=56 if legend else 12),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#334155", size=12), title_font=dict(size=13.5),
-        title=dict(x=0, xanchor="left"),
+        colorway=PALETTE,
+        font=dict(family='Inter, "PingFang SC", "Microsoft YaHei", sans-serif', color="#5A6068", size=11.5),
+        title_font=dict(size=12, color="#14181F"),
+        title=dict(x=0, xanchor="left", pad=dict(b=8)),
+        hoverlabel=dict(bgcolor="#14181F", font_color="#F6F3EA", bordercolor="#14181F", font_size=11),
+        bargap=0.32,
     )
+    fig.update_xaxes(showline=True, linecolor="#E6E2D9", linewidth=1, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
+    fig.update_yaxes(showgrid=True, gridcolor="#EFEBE2", gridwidth=1, showline=False, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
     if legend:
         shown = fig.layout.showlegend if fig.layout.showlegend is not None else True
         if shown:
@@ -176,7 +220,7 @@ def chart(fig, height=360, legend=True):
 
 
 def section(text):
-    st.markdown(f'<div class="sec">{text}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="sec"><span class="dot"></span>{text}</div>', unsafe_allow_html=True)
 
 
 # ---------------- 数据 ----------------
@@ -379,8 +423,17 @@ TASK_EXTRAS = {
 
 # ---------------- 侧栏 ----------------
 with st.sidebar:
-    st.markdown("### 🛰️ DroneCare")
-    st.caption("无人机使用管家")
+    st.markdown(
+        '<div class="brand">'
+        '<svg viewBox="0 0 32 32" fill="none">'
+        '<circle cx="16" cy="16" r="3.4" stroke="#C9A227" stroke-width="1.6"/>'
+        '<circle cx="6" cy="6" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
+        '<circle cx="26" cy="6" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
+        '<circle cx="6" cy="26" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
+        '<circle cx="26" cy="26" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
+        '<path d="M8 8l5.6 5.6M24 8l-5.6 5.6M8 24l5.6-5.6M24 24l-5.6-5.6" stroke="#8FA3AE" stroke-width="1.1"/>'
+        '</svg><div><b>DroneCare</b><small>DRONE OPERATIONS</small></div></div>',
+        unsafe_allow_html=True)
 
     names = list(st.session_state.profiles)
     idx = names.index(st.session_state.active) if st.session_state.active in names else 0
@@ -408,7 +461,7 @@ with st.sidebar:
         f'<div class="kv">机型 {p["model"]}<br>官方续航 {p["endurance"]} min<br>'
         f'电池循环 {p["cycles"]} 次<br>累计 {p["hours"]} h</div>'
         f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
-        f'<div class="kv" style="font-size:11px;color:#7dd3fc">{last_txt}</div>',
+        f'<div class="kv" style="font-size:11px;color:#93A6B2">{last_txt}</div>',
         unsafe_allow_html=True)
 
 # ================= 1. 我的飞机 =================
@@ -475,11 +528,11 @@ if page == "飞机状态":
         parts = pd.DataFrame({
             "维度": ["电池", "机龄", "使用强度", "保养", "综合"],
             "得分": [health_battery, health_age, health_hours, health_service, health]})
-        bar = px.bar(parts, x="得分", y="维度", orientation="h", text="得分",
-                     color="得分", color_continuous_scale=["#fca5a5", "#fcd34d", "#5eead4"],
-                     range_color=[0, 100], title="健康分构成")
-        bar.update_traces(texttemplate="%{text:.0f}", textposition="outside")
-        bar.update_layout(coloraxis_showscale=False, yaxis_title="", xaxis_range=[0, 112])
+        colors = ["#A9762B" if d == "综合" else "#2F7C75" for d in parts["维度"]]
+        bar = go.Figure(go.Bar(x=parts["得分"], y=parts["维度"], orientation="h",
+                               marker_color=colors,
+                               text=[f"{v:.0f}" for v in parts["得分"]], textposition="outside"))
+        bar.update_layout(title="健康分构成", yaxis_title="", xaxis_range=[0, 112])
         chart(bar, 300)
 
     hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
@@ -755,7 +808,7 @@ elif page == "起飞决策":
         vals = [prob_map.get(k, 0) for k in rank]
         bar = go.Figure(go.Bar(
             x=rank, y=vals,
-            marker_color=["#14b8a6", "#f59e0b", "#f97316", "#ef4444"],
+            marker_color=["#0E5A5A", "#A9762B", "#A3483B", "#A3483B"],
             text=[f"{v:.0%}" for v in vals], textposition="outside"))
         bar.update_layout(title="模型给出的四档概率", showlegend=False,
                           yaxis_tickformat=".0%", xaxis_title="", yaxis_title="")
@@ -859,7 +912,7 @@ elif page == "任务规划":
         ys += [y, y, None]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=CYAN, width=2), name="航线"))
-    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0f766e", width=1))
+    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0E5A5A", width=1))
     fig.update_layout(title=f"{site_l} × {site_w} m 场地，{lines} 条航线", xaxis_title="m", yaxis_title="m",
                       yaxis=dict(scaleanchor="x", scaleratio=1), showlegend=False)
     chart(fig, 360)
@@ -926,7 +979,7 @@ elif page == "飞行复盘":
                             "模式": [names[i][0] for i in cnt.index]})
         pie = px.pie(dfc, names="模式", values="片段数", hole=0.55,
                      color="模式", title="这次飞行的时间都花在哪",
-                     color_discrete_sequence=["#0f766e", "#22d3ee", "#7dd3fc", "#f59e0b"])
+                     color_discrete_sequence=["#0E5A5A", "#2F7C75", "#93A6B2", "#A9762B"])
         pie.update_traces(textinfo="percent+label", showlegend=False)
         chart(pie, 330)
     with c2:
@@ -936,7 +989,7 @@ elif page == "飞行复盘":
                             "异常": np.where(anom, "异常片段", "正常")})
         sca = px.scatter(dfa, x="x", y="y", color="异常",
                          hover_data={"模式": True, "x": False, "y": False},
-                         color_discrete_map={"正常": "#94a3b8", "异常": "#ef4444"})
+                         color_discrete_map={"正常": "#8A929C", "异常": "#A3483B"})
         sca.update_traces(marker=dict(size=5, opacity=0.7))
         sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
         chart(sca, 330)
@@ -1034,11 +1087,11 @@ elif page == "故障自检":
                     f"最可能的问题：{top}，概率 {pm[top]:.0%}。先按下面的步骤处理，不要带病继续飞。")
 
         order = sorted(pm, key=pm.get, reverse=True)
-        cmap = {"正常": "#14b8a6", "电机过热": "#ef4444", "电池异常": "#f97316",
-                "信号丢失": "#f59e0b", "GPS 漂移": "#22d3ee"}
+        cmap = {"正常": "#0E5A5A", "电机过热": "#A3483B", "电池异常": "#A3483B",
+                "信号丢失": "#A9762B", "GPS 漂移": "#2F7C75"}
         bar = go.Figure(go.Bar(
             x=[pm[k] for k in order], y=order, orientation="h",
-            marker_color=[cmap.get(k, "#94a3b8") for k in order],
+            marker_color=[cmap.get(k, "#8A929C") for k in order],
             text=[f"{pm[k]:.0%}" for k in order], textposition="outside"))
         bar.update_layout(title="故障概率排序", xaxis_tickformat=".0%",
                           xaxis_title="", yaxis_title="", xaxis_range=[0, 1.15], showlegend=False)
@@ -1087,9 +1140,9 @@ elif page == "电池台账":
     with c1:
         bar = go.Figure(go.Bar(
             x=dfb["no"], y=dfb["cycles"],
-            marker_color=["#ef4444" if c >= 400 else "#f59e0b" if c >= 300 else "#14b8a6" for c in dfb["cycles"]],
+            marker_color=["#A3483B" if c >= 400 else "#A9762B" if c >= 300 else "#0E5A5A" for c in dfb["cycles"]],
             text=dfb["cycles"], textposition="outside"))
-        bar.add_hline(y=400, line_dash="dash", line_color="#ef4444",
+        bar.add_hline(y=400, line_dash="dash", line_color="#A3483B",
                       annotation_text="厂商更换红线 400 次", annotation_position="top right",
                       annotation_font_size=11)
         bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
@@ -1120,10 +1173,10 @@ elif page == "电池台账":
     with c1:
         life = go.Figure(go.Bar(
             x=dfb["估算容量"], y=dfb["no"], orientation="h",
-            marker_color=["#ef4444" if v < 80 else "#f59e0b" if v < 90 else "#14b8a6"
+            marker_color=["#A3483B" if v < 80 else "#A9762B" if v < 90 else "#0E5A5A"
                           for v in dfb["估算容量"]],
             text=[f"{v:.0f}%" for v in dfb["估算容量"]], textposition="outside"))
-        life.add_vline(x=80, line_dash="dash", line_color="#ef4444",
+        life.add_vline(x=80, line_dash="dash", line_color="#A3483B",
                        annotation_text="80% 更换线", annotation_position="bottom right",
                        annotation_font_size=11)
         life.update_layout(title="按循环数估算的容量", xaxis_range=[0, 108], xaxis_title="")
@@ -1250,7 +1303,7 @@ elif page == "我的档案":
     names = list(st.session_state.profiles)
     lp = p.get("last_preflight")
     st.markdown(
-        f'<div class="card" style="border-left-color:#0f766e">'
+        f'<div class="card" style="border-left-color:#0E5A5A">'
         f'<h4 style="font-size:17px">{p["name"]}</h4>'
         f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
         f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
@@ -1424,69 +1477,72 @@ elif page == "使用分析":
         card("这个档案还没有记录",
              "去「起飞决策」点一次「把这次评估记入档案」，飞完在「飞行复盘」点「保存本次复盘到档案」。攒到 3 条以上，趋势才有意义。")
 
-    section("出勤与风险")
-    c1, c2 = st.columns([1, 1.2])
-    with c1:
-        if n_pf:
-            order = ["低风险", "中风险", "高风险", "极高风险"]
-            cnt = dfp["level"].value_counts().reindex(order).fillna(0)
-            bar = go.Figure(go.Bar(
-                x=cnt.index, y=cnt.values,
-                marker_color=["#14b8a6", "#f59e0b", "#f97316", "#ef4444"],
-                text=[f"{int(v)}" for v in cnt.values], textposition="outside"))
-            bar.update_layout(title="起飞评估等级分布", yaxis_title="次数", xaxis_title="")
-            chart(bar, 300)
-        else:
-            st.caption("还没有起飞评估记录。")
-    with c2:
-        if n_pf:
-            dfp["月"] = dfp["时间"].dt.strftime("%Y-%m")
-            g = dfp.groupby("月").apply(lambda x: (x["level"] == "低风险").mean(), include_groups=False)
-            line = go.Figure(go.Scatter(x=g.index, y=g.values, mode="lines+markers",
-                                        line=dict(color="#0f766e", width=2.4),
-                                        marker=dict(size=7), fill="tozeroy",
-                                        fillcolor="rgba(34,211,238,.10)"))
-            line.update_layout(title="每月可飞率", yaxis_tickformat=".0%",
-                               yaxis_range=[0, 1.05], xaxis_title="", yaxis_title="")
-            chart(line, 300)
-        else:
-            st.caption("记录够多之后，这里会显示可飞率的月度走势。")
-
-    section("飞行表现")
-    if n_fl:
-        c1, c2 = st.columns(2)
+    if n_pf or n_fl:
+        section("出勤与风险")
+        c1, c2 = st.columns([1, 1.2])
         with c1:
-            dff_s = dff.sort_values("时间")
-            trend = go.Figure()
-            trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["anomaly_rate"] * 100,
-                                       mode="lines+markers", name="异常片段占比",
-                                       line=dict(color="#ef4444", width=2)))
-            trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["hover_share"] * 100,
-                                       mode="lines+markers", name="悬停占比",
-                                       line=dict(color="#0ea5e9", width=2)))
-            trend.update_layout(title="异常率与悬停占比", yaxis_title="%", xaxis_title="")
-            chart(trend, 300)
+            if n_pf:
+                order = ["低风险", "中风险", "高风险", "极高风险"]
+                cnt = dfp["level"].value_counts().reindex(order).fillna(0)
+                bar = go.Figure(go.Bar(
+                    x=cnt.index, y=cnt.values,
+                    marker_color=["#0E5A5A", "#A9762B", "#A3483B", "#A3483B"],
+                    text=[f"{int(v)}" for v in cnt.values], textposition="outside"))
+                bar.update_layout(title="起飞评估等级分布", yaxis_title="次数", xaxis_title="")
+                chart(bar, 300)
+            else:
+                st.caption("还没有起飞评估记录。")
         with c2:
-            bats = pd.DataFrame(p.get("batteries", []))
-            if len(bats):
-                def _score(r):
-                    return round(max(0, 100 - r["cycles"] / 400 * 100) * .55
-                                 + (100 if r["diff"] <= .1 else 60 if r["diff"] <= .15 else 10) * .25
-                                 + {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[r["look"]] * .2)
-                bats["健康分"] = bats.apply(_score, axis=1)
-                bats = bats.sort_values("健康分")
-                b = go.Figure(go.Bar(
-                    x=bats["健康分"], y=bats["no"], orientation="h",
-                    marker_color=["#ef4444" if s < 60 else "#f59e0b" if s < 80 else "#14b8a6"
-                                  for s in bats["健康分"]],
-                    text=bats["健康分"], textposition="outside"))
-                b.update_layout(title="电池健康排序", xaxis_range=[0, 108], xaxis_title="")
-                chart(b, 300)
-    else:
-        st.caption("还没有飞行复盘记录。飞完在「飞行复盘」点保存，这里会出现异常率与悬停习惯。")
+            if n_pf:
+                dfp["月"] = dfp["时间"].dt.strftime("%Y-%m")
+                g = dfp.groupby("月").apply(lambda x: (x["level"] == "低风险").mean(), include_groups=False)
+                line = go.Figure(go.Scatter(x=g.index, y=g.values, mode="lines+markers",
+                                            line=dict(color="#0E5A5A", width=2.4),
+                                            marker=dict(size=7), fill="tozeroy",
+                                            fillcolor="rgba(34,211,238,.10)"))
+                line.update_layout(title="每月可飞率", yaxis_tickformat=".0%",
+                                   yaxis_range=[0, 1.05], xaxis_title="", yaxis_title="")
+                chart(line, 300)
+            else:
+                st.caption("记录够多之后，这里会显示可飞率的月度走势。")
+
+        section("飞行表现")
+        if n_fl:
+            c1, c2 = st.columns(2)
+            with c1:
+                dff_s = dff.sort_values("时间")
+                trend = go.Figure()
+                trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["anomaly_rate"] * 100,
+                                           mode="lines+markers", name="异常片段占比",
+                                           line=dict(color="#A3483B", width=2)))
+                trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["hover_share"] * 100,
+                                           mode="lines+markers", name="悬停占比",
+                                           line=dict(color="#5B7186", width=2)))
+                trend.update_layout(title="异常率与悬停占比", yaxis_title="%", xaxis_title="")
+                chart(trend, 300)
+            with c2:
+                bats = pd.DataFrame(p.get("batteries", []))
+                if len(bats):
+                    def _score(r):
+                        return round(max(0, 100 - r["cycles"] / 400 * 100) * .55
+                                     + (100 if r["diff"] <= .1 else 60 if r["diff"] <= .15 else 10) * .25
+                                     + {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[r["look"]] * .2)
+                    bats["健康分"] = bats.apply(_score, axis=1)
+                    bats = bats.sort_values("健康分")
+                    b = go.Figure(go.Bar(
+                        x=bats["健康分"], y=bats["no"], orientation="h",
+                        marker_color=["#A3483B" if s < 60 else "#A9762B" if s < 80 else "#0E5A5A"
+                                      for s in bats["健康分"]],
+                        text=bats["健康分"], textposition="outside"))
+                    b.update_layout(title="电池健康排序", xaxis_range=[0, 108], xaxis_title="")
+                    chart(b, 300)
+        else:
+            st.caption("还没有飞行复盘记录。飞完在「飞行复盘」点保存，这里会出现异常率与悬停习惯。")
 
     section("这架飞机的画像")
     tips = []
+    if n_pf == 0 and n_fl == 0:
+        st.caption("有 3 次以上记录后，这里会给出任务偏好、平均风速、常用高度和飞行习惯画像。")
     if n_pf:
         top_mission = dfp["mission"].mode().iat[0]
         avg_wind = dfp["wind"].mean()
