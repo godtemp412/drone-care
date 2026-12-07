@@ -7,6 +7,8 @@
 import sys
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import quote
+from html import escape
 
 sys.path.insert(0, str(Path(__file__).parent))
 from db import DB
@@ -27,7 +29,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 DATA = __import__("pathlib").Path(__file__).parent / "data"
 
-st.set_page_config(page_title="无人机使用管家", page_icon="🛰️", layout="wide")
+st.set_page_config(page_title="DroneCare · 无人机使用管家", page_icon="🛰️", layout="wide")
 
 import base64
 
@@ -44,113 +46,151 @@ CITY_B64 = _b64("city.jpg")
 RADAR_B64 = _b64("radar.jpg")
 CORE_B64 = _b64("core.jpg")
 HERO_CSS = ""
-if CITY_B64:
-    HERO_CSS += ".hero-art.bg-city{background-image:url('data:image/jpeg;base64," + CITY_B64 + "')}"
-if RADAR_B64:
-    HERO_CSS += ".hero-art.bg-radar{background-image:url('data:image/jpeg;base64," + RADAR_B64 + "')}"
-if CORE_B64:
-    HERO_CSS += ".hero-art.bg-core{background-image:url('data:image/jpeg;base64," + CORE_B64 + "')}"
+_OVERLAY = "linear-gradient(90deg,rgba(3,7,11,.94) 0%,rgba(3,7,11,.78) 34%,rgba(3,7,11,.34) 72%,rgba(3,7,11,.52) 100%)"
+for _name, _b64 in (("city", CITY_B64), ("radar", RADAR_B64), ("core", CORE_B64)):
+    if _b64:
+        HERO_CSS += f":root{{--img-{_name}:url('data:image/jpeg;base64,{_b64}')}}"
+        HERO_CSS += f".hero.bg-{_name}{{background-image:{_OVERLAY},var(--img-{_name})}}"
+        HERO_CSS += f".tile-art.bg-{_name}{{background-image:var(--img-{_name})}}"
 
-CYAN = "#2F7C75"
-TEAL = "#0E5A5A"
+CYAN = "#3FA8B8"
+TEAL = "#0A7E90"
 
 CSS = """
 <style>
 :root{
- --ink:#14181F;--body:#3F4650;--mut:#7A7F87;--line:#E6E2D9;--paper:#F7F6F2;--card:#FFFFFF;
- --teal:#0E5A5A;--teal2:#2F7C75;--teal-soft:#E7F0ED;--amber:#A9762B;--rust:#A3483B;--steel:#5B7186;
+ --ink:#0B0F14;--body:#3C434B;--mut:#767D86;--line:#DFDBD2;--paper:#F4F3EF;--card:#FFFFFF;
+ --cyan:#63E0F2;--cyan-deep:#0A7E90;--amber:#DE9F3C;--rust:#CB4F3B;--steel:#536A7C;--navy:#050A10;
 }
-html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--paper)}
 [data-testid="stIconMaterial"]{font-family:"Material Symbols Rounded","Material Icons",sans-serif!important;font-style:normal;font-weight:400!important;letter-spacing:0!important}
 .stApp{background:var(--paper)}
-.block-container{max-width:1160px;padding:2.2rem 2.4rem 4rem}
+.block-container{max-width:1240px;padding:0 40px 72px}
 h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
-p,li{line-height:1.74}
-[data-testid="stSidebar"]{background:#0F1720;border-right:1px solid rgba(255,255,255,.06);min-width:252px;max-width:252px}
-[data-testid="stSidebar"] *{color:#C9D2D8}
-.brand{display:flex;align-items:center;gap:11px;padding:2px 0 20px 2px}
-.brand svg{width:26px;height:26px;flex:none;opacity:.95}
-.brand b{display:block;font-size:15px;letter-spacing:.02em;color:#F4F1E9;line-height:1.2}
-.brand small{display:block;font:600 9px/1.8 ui-monospace,monospace;letter-spacing:.2em;color:#8FA3AE;margin-top:2px}
-[data-testid="stSidebar"] [role="radiogroup"]{gap:0}
-[data-testid="stSidebar"] [role="radiogroup"]>div{padding:0}
-[data-testid="stSidebar"] label[data-testid="stRadioOption"]{display:flex;padding:8px 12px;border-radius:8px;margin:1px 0;transition:background .15s ease}
-[data-testid="stSidebar"] label[data-testid="stRadioOption"]>div>div:first-child{display:none}
-[data-testid="stSidebar"] label[data-testid="stRadioOption"] p{font-size:13px;color:#C9D2D8;margin:0}
-[data-testid="stSidebar"] label[data-testid="stRadioOption"]:hover{background:rgba(255,255,255,.05)}
-[data-testid="stSidebar"] div[data-selected="true"] label[data-testid="stRadioOption"]{background:rgba(255,255,255,.07);box-shadow:inset 2px 0 0 #C9A227}
-[data-testid="stSidebar"] div[data-selected="true"] label[data-testid="stRadioOption"] p{color:#F6F3EA;font-weight:600}
-.prof-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:11px 12px;margin:4px 0 14px}
-.prof-box .nm{font-size:12.5px;font-weight:600;color:#F2EFE8;line-height:1.4}
-.prof-box .mt{font:500 10px/1.8 ui-monospace,monospace;color:#93A6B2;letter-spacing:.04em}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"]{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:8px}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] input{color:#EDEAE3!important;-webkit-text-fill-color:#EDEAE3!important;font-size:12.5px!important}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] button svg{fill:#93A6B2!important}
-.hero{display:grid;grid-template-columns:1.32fr .88fr;gap:26px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 26px 24px;margin:0 0 20px;box-shadow:0 1px 2px rgba(20,24,31,.03),0 18px 34px -30px rgba(20,24,31,.25);overflow:hidden}
-.hero-tag{display:flex;align-items:center;gap:9px;font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--mut);margin-bottom:15px}
-.idx{font:600 10.5px/1 ui-monospace,monospace;color:var(--teal);border:1px solid var(--line);padding:4px 7px;border-radius:4px;background:#FBF9F4;letter-spacing:.08em}
-.hero h1{font-size:30px;font-weight:600;color:var(--ink);line-height:1.32;margin:0 0 9px;letter-spacing:-.02em}
-.hero p{font-size:13.5px;color:var(--mut);max-width:520px;margin:0}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:17px}
-.chip{font:500 11px/1 ui-monospace,monospace;color:#5C6B70;border:1px solid var(--line);background:#FBF9F4;padding:6px 9px;border-radius:6px}
-.hero-art{position:relative;border-radius:10px;overflow:hidden;min-height:186px;background-size:cover;background-position:center;border:1px solid rgba(20,24,31,.10)}
-.hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--card) 0%,rgba(255,255,255,.42) 7%,rgba(255,255,255,0) 26%)}
-.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));border:1px solid var(--line);background:var(--card);border-radius:12px;margin:2px 0 20px;overflow:hidden}
-.hud-item{padding:12px 16px;border-right:1px solid var(--line);min-width:0}
+p,li{line-height:1.76}
+[data-testid="stSidebar"],[data-testid="collapsedControl"]{display:none!important}
+
+/* ---------- top bar ---------- */
+.topbar{margin:0 calc(50% - 50vw);width:100vw;background:var(--navy);border-bottom:1px solid rgba(255,255,255,.10);color:#fff}
+.tb-in{max-width:1240px;margin:0 auto;padding:0 40px;height:62px;display:flex;align-items:center;gap:34px}
+.tb-brand{display:flex;align-items:center;gap:10px;flex:none;text-decoration:none!important}
+.tb-brand svg{width:25px;height:25px;opacity:.95}
+.tb-brand b{font-size:15.5px;font-weight:700;letter-spacing:.01em;color:#fff;line-height:1.1}
+.tb-brand span{display:block;font:600 8.5px/1.4 ui-monospace,monospace;letter-spacing:.24em;color:rgba(255,255,255,.42);margin-top:3px}
+.tb-nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
+.tb-nav a{font-size:12px;color:rgba(255,255,255,.60);text-decoration:none!important;padding:21px 10px 18px;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s ease,border-color .15s ease}
+.tb-nav a:hover{color:#fff}
+.tb-nav a.on{color:#fff;border-bottom-color:var(--cyan)}
+.tb-prof{position:relative;flex:none;margin-left:auto}
+.tb-chip{display:flex;align-items:center;gap:7px;font-size:11.5px;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.20);padding:8px 11px;cursor:default;white-space:nowrap}
+.tb-chip .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px rgba(99,224,242,.7)}
+.tb-chip .cv{color:rgba(255,255,255,.40);font-size:9px;margin-left:2px}
+.tb-menu{display:none;position:absolute;right:0;top:100%;min-width:210px;background:#0B1219;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 48px -18px rgba(0,0,0,.7);z-index:999;padding:6px}
+.tb-prof:hover .tb-menu{display:block}
+.tb-menu a{display:block;font-size:12px;color:rgba(255,255,255,.72);text-decoration:none!important;padding:9px 10px;white-space:nowrap}
+.tb-menu a:hover{background:rgba(255,255,255,.07);color:#fff}
+.tb-menu a.cur{color:var(--cyan)}
+.tb-menu .sep{display:block;height:1px;background:rgba(255,255,255,.10);margin:5px 0}
+.tb-menu .manage{color:rgba(255,255,255,.45)!important;font-size:11px!important}
+.tb-prof-m{display:none;font-size:11px;color:rgba(255,255,255,.7);text-decoration:none!important;border:1px solid rgba(255,255,255,.2);padding:7px 10px;white-space:nowrap}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;margin:0 calc(50% - 50vw);width:100vw;min-height:420px;
+ background-color:var(--navy);background-size:cover;background-position:center;
+ display:flex;flex-direction:column;justify-content:flex-end;
+ padding:46px max(40px,calc(50vw - 580px)) 30px;border-bottom:1px solid rgba(255,255,255,.08)}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,7,11,.22) 0%,rgba(3,7,11,.40) 55%,rgba(3,7,11,.90) 100%);pointer-events:none}
+.ghost{position:absolute;right:-36px;top:14%;font-size:clamp(72px,10.5vw,168px);font-weight:800;letter-spacing:-.015em;color:rgba(255,255,255,.055);line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
+.hero-meta{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;font:600 10px/1 ui-monospace,monospace;letter-spacing:.22em;color:rgba(255,255,255,.52);margin-bottom:20px}
+.hero-meta b{color:var(--cyan);font-weight:600}
+.hero h1{position:relative;z-index:2;color:#fff;font-size:clamp(34px,4.6vw,62px);font-weight:700;line-height:1.16;letter-spacing:-.025em;margin:0 0 14px;max-width:820px;text-wrap:balance}
+.hero p{position:relative;z-index:2;color:rgba(255,255,255,.68);font-size:14px;line-height:1.8;max-width:520px;margin:0}
+.chips{position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.chip{font:500 10.5px/1 ui-monospace,monospace;color:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.22);background:rgba(6,11,17,.32);padding:7px 10px;letter-spacing:.04em}
+.hero-scroll{position:absolute;right:max(40px,calc(50vw - 580px));bottom:34px;z-index:2;font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.2em;color:rgba(255,255,255,.36);writing-mode:vertical-rl}
+.hero-scroll span{display:block;margin-top:10px;color:var(--cyan)}
+
+/* ---------- data blocks ---------- */
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line);background:transparent;margin:0 0 26px;overflow:hidden}
+.hud-item{padding:15px 18px 16px 0;border-right:1px solid var(--line);min-width:0}
 .hud-item:last-child{border-right:0}
-.hud-item span{display:block;font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hud-item b{font-size:13.5px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 12px;box-shadow:0 1px 0 rgba(20,24,31,.02)}
-.card h4{font-size:13.5px;font-weight:600;color:var(--ink);margin:0 0 6px;letter-spacing:.01em}
-.card p{font-size:12.8px;color:#5A6068;margin:0;line-height:1.75}
-.verdict{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--teal2);border-radius:10px;padding:16px 18px;margin:8px 0 14px}
-.v-safe{border-left-color:#2F7C75}.v-warn{border-left-color:#B0812F}.v-stop{border-left-color:#A3483B}
-.verdict .lv{font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.16em;color:var(--mut);margin-bottom:9px}
-.verdict h3{font-size:17px;color:var(--ink);margin:0 0 5px;font-weight:600}
-.verdict p{font-size:12.8px;color:#5A6068;margin:0;line-height:1.72}
-.sec{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--ink);margin:26px 0 12px;letter-spacing:-.01em}
-.sec .dot{width:5px;height:5px;border-radius:50%;background:#C9A227;flex:none}
-.sec:after{content:"";flex:1;height:1px;background:var(--line);margin-left:2px}
-.kv{font:500 11.5px/1.9 ui-monospace,monospace;color:#7A7F87}
-.ring{width:178px;height:178px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*1%),#E8E4DA 0);display:flex;align-items:center;justify-content:center;margin:8px auto 2px;box-shadow:inset 0 0 0 1px rgba(20,24,31,.04)}
-.ring .in{width:128px;height:128px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px -10px rgba(20,24,31,.4)}
-.ring b{font:600 30px/1 ui-monospace,monospace;color:var(--ink)}
-.ring span{font:600 9px/1 ui-monospace,monospace;color:var(--mut);margin-top:9px;letter-spacing:.16em}
-.side-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.14);margin:10px 0 8px;overflow:hidden}
-.side-bar span{display:block;height:4px;background:#C9A227}
+.hud-item span{display:block;font:600 9px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--mut);text-transform:uppercase;margin-bottom:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-item b{font-size:17px;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:20px 22px;margin:0 0 14px;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.card:hover{border-color:#BDB8AC;transform:translateY(-2px);box-shadow:0 16px 30px -24px rgba(11,15,20,.45)}
+.card h4{font-size:15px;font-weight:650;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em}
+.card p{font-size:13px;color:#4C545D;margin:0;line-height:1.8}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cyan-deep);border-radius:2px;padding:22px 24px;margin:10px 0 18px}
+.v-safe{border-left-color:#0A7E90}.v-warn{border-left-color:#C58A2A}.v-stop{border-left-color:var(--rust)}
+.verdict .lv{font:600 9px/1 ui-monospace,monospace;letter-spacing:.2em;color:var(--mut);margin-bottom:12px}
+.verdict h3{font-size:22px;color:var(--ink);margin:0 0 7px;font-weight:700;letter-spacing:-.02em}
+.verdict p{font-size:13px;color:#4C545D;margin:0;line-height:1.78}
+.sec{display:flex;align-items:baseline;gap:10px;font-size:23px;font-weight:700;color:var(--ink);margin:40px 0 16px;letter-spacing:-.025em;padding-top:20px;border-top:1px solid var(--line)}
+.sec .dot{width:6px;height:6px;background:var(--amber);flex:none;transform:rotate(45deg);position:relative;top:-2px}
+.kv{font:500 11.5px/1.95 ui-monospace,monospace;color:var(--mut)}
+.ring{width:188px;height:188px;border-radius:50%;background:conic-gradient(var(--cyan-deep) calc(var(--p)*1%),#E6E2D8 0);display:flex;align-items:center;justify-content:center;margin:8px auto 4px}
+.ring .in{width:136px;height:136px;border-radius:50%;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:600 34px/1 ui-monospace,monospace;color:var(--ink);letter-spacing:-.04em}
+.ring span{font:600 9px/1 ui-monospace,monospace;color:var(--mut);margin-top:10px;letter-spacing:.18em}
 [data-testid="stElementToolbar"]{display:none!important}
 [data-testid="stDecoration"]{display:none!important}
-[data-testid="stSidebar"] .kv{color:#8FA3AE}
 .legend-note{font-size:11.5px;color:var(--mut);margin:-4px 0 10px}
-.chk-hd{display:flex;align-items:center;gap:8px;font:600 10px/1 ui-monospace,monospace;letter-spacing:.16em;color:var(--teal);text-transform:uppercase;margin:16px 0 6px}
-.chk-hd:before{content:"";width:5px;height:5px;background:#C9A227;border-radius:1px;transform:rotate(45deg)}
-[data-testid="stForm"]{background:#FCFBF7;border:1px solid var(--line);border-radius:12px;padding:18px}
-[data-testid="stExpander"]{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
-[data-testid="stMultiSelect"] [data-tag]{background:#E7F0ED!important;border:1px solid #CFE0DA!important;border-radius:6px!important}
-[data-testid="stMultiSelect"] [data-tag] span{color:#0E5A5A!important;font-size:12px!important}
-[data-testid="stMultiSelect"] [data-tag] button svg{fill:#0E5A5A!important}
+.chk-hd{display:flex;align-items:center;gap:8px;font:600 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan-deep);text-transform:uppercase;margin:18px 0 8px}
+.chk-hd:before{content:"";width:6px;height:6px;background:var(--amber);transform:rotate(45deg)}
+[data-testid="stForm"]{background:#fff;border:1px solid var(--line);border-radius:2px;padding:22px}
+[data-testid="stExpander"]{border:1px solid var(--line);border-radius:2px;background:#fff;overflow:hidden}
+[data-testid="stMultiSelect"] [data-tag]{background:#E4F4F6!important;border:1px solid #BFE3E8!important;border-radius:2px!important}
+[data-testid="stMultiSelect"] [data-tag] span{color:#0A5B66!important;font-size:12px!important}
+[data-testid="stMultiSelect"] [data-tag] button svg{fill:#0A5B66!important}
 [data-testid="stExpander"] summary{font-size:13px;font-weight:500;color:var(--ink)}
-.stButton>button,.stDownloadButton>button,button[kind="secondary"],button[kind="tertiary"]{border-radius:9px!important;border:1px solid var(--line)!important;background:#FFFFFF!important;color:var(--ink)!important;font-size:13px!important;font-weight:500!important;min-height:38px;box-shadow:none!important;transition:border-color .15s ease,background .15s ease}
-.stButton>button:hover,.stDownloadButton>button:hover{border-color:#CFC9BD!important;background:#FCFBF8!important}
-button[kind="primary"],.stFormSubmitButton button[kind="primary"]{background:var(--teal)!important;border-color:var(--teal)!important;color:#F6F3EA!important}
-button[kind="primary"]:hover{background:#0B4B4B!important;border-color:#0B4B4B!important}
-[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-[data-testid="stProgress"]>div>div>div{background:var(--teal)}
+.stButton>button,.stDownloadButton>button,button[kind="secondary"],button[kind="tertiary"]{border-radius:2px!important;border:1px solid #C9C4B8!important;background:#fff!important;color:var(--ink)!important;font-size:12.5px!important;font-weight:600!important;min-height:40px;box-shadow:none!important;transition:all .15s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border-color:var(--ink)!important;background:#F8F6F1!important}
+button[kind="primary"],.stFormSubmitButton button[kind="primary"],button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{background:var(--ink)!important;background-color:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{background:#16303A!important;background-color:#16303A!important;border-color:#16303A!important}
+[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:2px;overflow:hidden}
+[data-testid="stProgress"]>div>div>div{background:var(--cyan-deep)}
 [data-testid="stCaptionContainer"],.stCaption{color:var(--mut)!important;font-size:11.5px!important}
-[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
-[data-testid="stMetricLabel"]{font:600 9.5px/1.4 ui-monospace,monospace!important;letter-spacing:.12em;color:var(--mut)!important;text-transform:uppercase}
-[data-testid="stMetricValue"]{font-size:19px!important;color:var(--ink)!important;font-weight:600!important}
-@media (max-width:820px){
- .block-container{padding:1.1rem 1rem 3rem}
- .hero{grid-template-columns:1fr;padding:20px;gap:14px}
- .hero-art{order:2;min-height:118px;margin-top:2px}
- .hero h1{font-size:21px;line-height:1.36}
- .hero p{font-size:12.5px}
+[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:2px;padding:14px 18px}
+[data-testid="stMetricLabel"]{font:600 9px/1.4 ui-monospace,monospace!important;letter-spacing:.16em;color:var(--mut)!important;text-transform:uppercase}
+[data-testid="stMetricValue"]{font-size:22px!important;color:var(--ink)!important;font-weight:650!important}
+[data-baseweb="input"] input,[data-baseweb="select"] div{border-radius:2px!important}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0 22px}
+.tile{position:relative;height:200px;overflow:hidden;background:#0B1117;text-decoration:none!important;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 20px 18px;border:1px solid rgba(11,15,20,.14)}
+.tile-art{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.55;transform:scale(1.02);transition:transform .6s ease,opacity .3s ease}
+.tile:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,7,11,.18) 0%,rgba(3,7,11,.55) 58%,rgba(3,7,11,.92) 100%);z-index:1}
+.tile:hover .tile-art{transform:scale(1.08);opacity:.68}
+.tile .no{position:absolute;top:14px;left:18px;z-index:2;font:600 9px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan)}
+.tile h4{position:relative;z-index:2;color:#fff;font-size:19px;font-weight:650;margin:0 0 6px;letter-spacing:-.02em}
+.tile p{position:relative;z-index:2;color:rgba(255,255,255,.62);font-size:12px;line-height:1.65;margin:0;max-width:88%}
+.tile .go{position:absolute;right:16px;bottom:14px;z-index:2;color:var(--cyan);font:600 16px/1 ui-monospace,monospace}
+@media (max-width:900px){.tiles{grid-template-columns:1fr;gap:10px}.tile{height:150px;padding:16px}}
+
+@media (max-width:900px){
+ .tb-in{padding:12px 18px 0;height:auto;flex-wrap:wrap;gap:0}
+ .tb-brand{flex:1}
+ .tb-prof{display:none}
+ .tb-prof-m{display:block}
+ .tb-nav{order:3;flex-basis:100%;margin-top:8px;overflow-x:auto;gap:0;padding-bottom:1px}
+ .tb-nav a{padding:10px 8px;font-size:11.5px}
+ .topbar{height:auto}
+ .block-container{padding:0 16px 56px}
+ .hero{min-height:330px;padding:30px 20px 24px}
+ .ghost{right:-18px;top:10%;font-size:72px}
+ .hero-meta{font-size:9px;margin-bottom:14px}
+ .hero h1{font-size:31px;line-height:1.24}
+ .hero p{font-size:12.5px;line-height:1.72}
+ .chips{margin-top:18px}
+ .hero-scroll{display:none}
  .hud{grid-template-columns:repeat(2,1fr)}
- .hud-item{border-right:0;border-bottom:1px solid var(--line)}
- .hud-item:nth-child(odd){border-right:1px solid var(--line)}
- .sec{font-size:14px;margin:22px 0 10px}
- .card{padding:14px 15px}
+ .hud-item{border-right:0;border-bottom:1px solid var(--line);padding:13px 12px 13px 0}
+ .hud-item:nth-child(odd){border-right:1px solid var(--line);padding-right:12px}
+ .sec{font-size:19px;margin:30px 0 13px;padding-top:16px}
+ .card{padding:16px 16px}
+ .verdict{padding:18px}
+ .verdict h3{font-size:19px}
+ .ring{width:160px;height:160px}
+ .ring .in{width:116px;height:116px}
 }
 </style>
 """
@@ -158,18 +198,18 @@ button[kind="primary"]:hover{background:#0B4B4B!important;border-color:#0B4B4B!i
 st.markdown(CSS.replace("</style>", HERO_CSS + "</style>"), unsafe_allow_html=True)
 
 
-HERO_BG = {"01": "bg-core", "02": "bg-radar", "03": "bg-city", "04": "bg-core",
-           "05": "bg-radar", "06": "bg-core", "07": "bg-city", "08": "bg-city", "09": "bg-core"}
+HERO_BG = {"00": "bg-city", "01": "bg-core", "02": "bg-radar", "03": "bg-city", "04": "bg-core",
+           "05": "bg-radar", "06": "bg-core", "07": "bg-city", "08": "bg-city", "09": "bg-core", "10": "bg-core"}
 
 
 def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
     art = HERO_BG.get(idx, "bg-city")
     st.markdown(
-        f'<div class="hero"><div class="hero-copy">'
-        f'<div class="hero-tag"><span class="idx">{idx}</span>{tag}</div>'
-        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div></div>'
-        f'<div class="hero-art {art}"></div></div>',
+        f'<div class="hero {art}"><span class="ghost">DRONECARE</span>'
+        f'<div class="hero-meta"><span><b>{idx}</b> / {tag}</span><span>DRONE OPS · SYS {idx}</span></div>'
+        f'<h1>{title}</h1><p>{desc}</p><div class="chips">{chip_html}</div>'
+        f'<div class="hero-scroll">SCROLL<span>↓</span></div></div>',
         unsafe_allow_html=True,
     )
 
@@ -190,7 +230,15 @@ def card(title, body):
     st.markdown(f'<div class="card"><h4>{title}</h4><p>{body}</p></div>', unsafe_allow_html=True)
 
 
-PALETTE = ["#0E5A5A", "#A9762B", "#5B7186", "#A3483B", "#2F7C75", "#C9A227"]
+def tiles(items):
+    out = ""
+    for no, title, body, art, href in items:
+        out += (f'<a class="tile" href="{href}" target="_self"><div class="tile-art {art}"></div>'
+                f'<span class="no">{no}</span><h4>{title}</h4><p>{body}</p><span class="go">→</span></a>')
+    st.markdown(f'<div class="tiles">{out}</div>', unsafe_allow_html=True)
+
+
+PALETTE = ["#0A7E90", "#C58A2A", "#536A7C", "#CB4F3B", "#63C7D6", "#DE9F3C"]
 
 
 def chart(fig, height=360, legend=True):
@@ -201,13 +249,13 @@ def chart(fig, height=360, legend=True):
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         colorway=PALETTE,
         font=dict(family='Inter, "PingFang SC", "Microsoft YaHei", sans-serif', color="#5A6068", size=11.5),
-        title_font=dict(size=12, color="#14181F"),
+        title_font=dict(size=13, color="#0B0F14"),
         title=dict(x=0, xanchor="left", pad=dict(b=8)),
         hoverlabel=dict(bgcolor="#14181F", font_color="#F6F3EA", bordercolor="#14181F", font_size=11),
         bargap=0.32,
     )
-    fig.update_xaxes(showline=True, linecolor="#E6E2D9", linewidth=1, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
-    fig.update_yaxes(showgrid=True, gridcolor="#EFEBE2", gridwidth=1, showline=False, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
+    fig.update_xaxes(showline=True, linecolor="#DFDBD2", linewidth=1, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
+    fig.update_yaxes(showgrid=True, gridcolor="#E8E4DA", gridwidth=1, showline=False, ticks="", tickfont=dict(color="#7A7F87"), title_font=dict(color="#7A7F87", size=11), zeroline=False)
     if legend:
         shown = fig.layout.showlegend if fig.layout.showlegend is not None else True
         if shown:
@@ -421,48 +469,77 @@ TASK_EXTRAS = {
     "测绘": ["RTK 基站或网络 RTK 已固定", "航线高度与重叠率已复核", "相机曝光与参数已锁定"],
 }
 
-# ---------------- 侧栏 ----------------
-with st.sidebar:
-    st.markdown(
-        '<div class="brand">'
-        '<svg viewBox="0 0 32 32" fill="none">'
-        '<circle cx="16" cy="16" r="3.4" stroke="#C9A227" stroke-width="1.6"/>'
-        '<circle cx="6" cy="6" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
-        '<circle cx="26" cy="6" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
-        '<circle cx="6" cy="26" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
-        '<circle cx="26" cy="26" r="2" stroke="#EDEAE3" stroke-width="1.2"/>'
-        '<path d="M8 8l5.6 5.6M24 8l-5.6 5.6M8 24l5.6-5.6M24 24l-5.6-5.6" stroke="#8FA3AE" stroke-width="1.1"/>'
-        '</svg><div><b>DroneCare</b><small>DRONE OPERATIONS</small></div></div>',
-        unsafe_allow_html=True)
+# ---------------- 顶部导航 ----------------
+PAGE_ITEMS = [
+    ("status", "状态", "飞机状态"),
+    ("takeoff", "起飞", "起飞决策"),
+    ("mission", "任务", "任务规划"),
+    ("debrief", "复盘", "飞行复盘"),
+    ("diagnose", "自检", "故障自检"),
+    ("battery", "电池", "电池台账"),
+    ("service", "保养", "保养计划"),
+    ("profiles", "档案", "我的档案"),
+    ("insights", "分析", "使用分析"),
+    ("compliance", "合规", "合规与证件"),
+]
+PAGE_BY_KEY = {k: name for k, _, name in PAGE_ITEMS}
+PAGE_BY_NAME = {name: k for k, _, name in PAGE_ITEMS}
 
-    names = list(st.session_state.profiles)
-    idx = names.index(st.session_state.active) if st.session_state.active in names else 0
-    sel = st.selectbox("当前档案", names, index=idx)
-    if sel != st.session_state.active:
-        st.session_state.active = sel
-        st.rerun()
+raw_key = st.query_params.get("p", "status")
+if isinstance(raw_key, list):
+    raw_key = raw_key[0] if raw_key else "status"
+page_key = raw_key if raw_key in PAGE_BY_KEY else "status"
+page = PAGE_BY_KEY[page_key]
+
+prof_param = st.query_params.get("profile")
+if prof_param and prof_param in st.session_state.profiles:
+    st.session_state.active = prof_param
+    st.session_state.profile = st.session_state.profiles[prof_param]
+
+BRAND_SVG = (
+    '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">'
+    '<circle cx="20" cy="20" r="4" stroke="#63E0F2" stroke-width="1.4"/>'
+    '<circle cx="7" cy="7" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
+    '<circle cx="33" cy="7" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
+    '<circle cx="7" cy="33" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
+    '<circle cx="33" cy="33" r="2.2" stroke="rgba(255,255,255,.65)" stroke-width="1.2"/>'
+    '<path d="M9.6 9.6l7 7M30.4 9.6l-7 7M9.6 30.4l7-7M30.4 30.4l-7-7" stroke="rgba(255,255,255,.32)" stroke-width="1.1"/>'
+    '</svg>'
+)
+
+
+def topbar(onboarded=True):
+    if not onboarded:
+        st.markdown(
+            f'<div class="topbar"><div class="tb-in"><a class="tb-brand" href="?p=status" target="_self">{BRAND_SVG}'
+            f'<div><b>DroneCare</b><span>DRONE OPERATIONS</span></div></a>'
+            f'<div class="tb-prof-m" style="margin-left:auto">SETUP / 首次配置</div></div></div>',
+            unsafe_allow_html=True)
+        return
     p = st.session_state.profile
+    nav = ""
+    for key, label, _ in PAGE_ITEMS:
+        on = " on" if key == page_key else ""
+        nav += f'<a class="tb-nav-link{on}" href="?p={key}" target="_self">{label}</a>'
+    profiles = st.session_state.profiles
+    menu = ""
+    for name in profiles:
+        cur = " cur" if name == st.session_state.active else ""
+        menu += f'<a class="{cur}" href="?p={page_key}&profile={quote(name)}" target="_self">{escape(name)}</a>'
     st.markdown(
-        f'<div class="prof-box"><div class="nm">{p["name"]}</div>'
-        f'<div class="mt">{p["model"]} · {p["endurance"]} min · {p["cycles"]} 循环</div></div>',
+        f'<div class="topbar"><div class="tb-in">'
+        f'<a class="tb-brand" href="?p=status" target="_self">{BRAND_SVG}'
+        f'<div><b>DroneCare</b><span>DRONE OPERATIONS</span></div></a>'
+        f'<nav class="tb-nav">{nav}</nav>'
+        f'<div class="tb-prof"><div class="tb-chip"><span class="dot"></span>{escape(p["name"])}<span class="cv">▾</span></div>'
+        f'<div class="tb-menu">{menu}<span class="sep"></span><a class="manage" href="?p=profiles" target="_self">管理档案 / 新建 →</a></div></div>'
+        f'<a class="tb-prof-m" href="?p=profiles" target="_self">{escape(p["name"])} · 切换</a>'
+        f'</div></div>',
         unsafe_allow_html=True)
 
-    if p.get("meta", {}).get("onboarded"):
-        page = st.radio("导航", ["飞机状态", "起飞决策", "任务规划", "飞行复盘", "故障自检",
-                                 "电池台账", "保养计划", "我的档案", "使用分析", "合规与证件"],
-                        label_visibility="collapsed")
-    else:
-        page = "飞机状态"
-    st.divider()
-    bat_left = max(0, 100 - p["cycles"] / 400 * 100)
-    last = p.get("last_preflight")
-    last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
-    st.markdown(
-        f'<div class="kv">机型 {p["model"]}<br>官方续航 {p["endurance"]} min<br>'
-        f'电池循环 {p["cycles"]} 次<br>累计 {p["hours"]} h</div>'
-        f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
-        f'<div class="kv" style="font-size:11px;color:#93A6B2">{last_txt}</div>',
-        unsafe_allow_html=True)
+
+topbar(onboarded=bool(st.session_state.profile.get("meta", {}).get("onboarded")))
+p = st.session_state.profile
 
 # ================= 1. 我的飞机 =================
 # ---------------- 首次使用引导 ----------------
@@ -528,7 +605,7 @@ if page == "飞机状态":
         parts = pd.DataFrame({
             "维度": ["电池", "机龄", "使用强度", "保养", "综合"],
             "得分": [health_battery, health_age, health_hours, health_service, health]})
-        colors = ["#A9762B" if d == "综合" else "#2F7C75" for d in parts["维度"]]
+        colors = ["#C58A2A" if d == "综合" else "#3FA8B8" for d in parts["维度"]]
         bar = go.Figure(go.Bar(x=parts["得分"], y=parts["维度"], orientation="h",
                                marker_color=colors,
                                text=[f"{v:.0f}" for v in parts["得分"]], textposition="outside"))
@@ -548,14 +625,11 @@ if page == "飞机状态":
         except Exception:
             ins_txt = "日期有误"
     section("飞行前先看三件事")
-    k1, k2, k3 = st.columns(3)
-    with k1:
-        card("① 合规", f'登记：{meta_h.get("reg_status") or "未填写"}｜保险：{ins_txt}。'
-                       + ("去「合规与证件」补齐。" if (meta_h.get("reg_status") != "已登记" or ins_txt in ("未填写", "已过期")) else "状态正常。"))
-    with k2:
-        card("② 电池", f'最年轻的是 {worst_b["no"]}，{worst_b["cycles"]} 次循环。' if worst_b else "还没登记电池。")
-    with k3:
-        card("③ 上次评估", f'{p["last_preflight"]["time"]} · {p["last_preflight"]["level"]}。' if p.get("last_preflight") else "还没做过，出门前先跑一次。")
+    tiles([
+        ("01 / COMPLIANCE", "合规状态", f'登记：{meta_h.get("reg_status") or "未填写"}｜保险：{ins_txt}', "bg-city", "?p=compliance"),
+        ("02 / BATTERY", "电池余量", f'最年轻的是 {worst_b["no"]}，{worst_b["cycles"]} 次循环。' if worst_b else "还没登记电池。", "bg-core", "?p=battery"),
+        ("03 / LAST CHECK", "上次评估", f'{p["last_preflight"]["time"]} · {p["last_preflight"]["level"]}' if p.get("last_preflight") else "还没做过，出门前先跑一次。", "bg-radar", "?p=takeoff"),
+    ])
 
     if p.get("last_preflight"):
         lp = p["last_preflight"]
@@ -808,7 +882,7 @@ elif page == "起飞决策":
         vals = [prob_map.get(k, 0) for k in rank]
         bar = go.Figure(go.Bar(
             x=rank, y=vals,
-            marker_color=["#0E5A5A", "#A9762B", "#A3483B", "#A3483B"],
+            marker_color=["#0A7E90", "#C58A2A", "#CB4F3B", "#CB4F3B"],
             text=[f"{v:.0%}" for v in vals], textposition="outside"))
         bar.update_layout(title="模型给出的四档概率", showlegend=False,
                           yaxis_tickformat=".0%", xaxis_title="", yaxis_title="")
@@ -912,7 +986,7 @@ elif page == "任务规划":
         ys += [y, y, None]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=CYAN, width=2), name="航线"))
-    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0E5A5A", width=1))
+    fig.add_shape(type="rect", x0=0, y0=0, x1=site_l, y1=site_w, line=dict(color="#0A7E90", width=1))
     fig.update_layout(title=f"{site_l} × {site_w} m 场地，{lines} 条航线", xaxis_title="m", yaxis_title="m",
                       yaxis=dict(scaleanchor="x", scaleratio=1), showlegend=False)
     chart(fig, 360)
@@ -979,7 +1053,7 @@ elif page == "飞行复盘":
                             "模式": [names[i][0] for i in cnt.index]})
         pie = px.pie(dfc, names="模式", values="片段数", hole=0.55,
                      color="模式", title="这次飞行的时间都花在哪",
-                     color_discrete_sequence=["#0E5A5A", "#2F7C75", "#93A6B2", "#A9762B"])
+                     color_discrete_sequence=["#0A7E90", "#3FA8B8", "#93A6B2", "#C58A2A"])
         pie.update_traces(textinfo="percent+label", showlegend=False)
         chart(pie, 330)
     with c2:
@@ -989,7 +1063,7 @@ elif page == "飞行复盘":
                             "异常": np.where(anom, "异常片段", "正常")})
         sca = px.scatter(dfa, x="x", y="y", color="异常",
                          hover_data={"模式": True, "x": False, "y": False},
-                         color_discrete_map={"正常": "#8A929C", "异常": "#A3483B"})
+                         color_discrete_map={"正常": "#8A929C", "异常": "#CB4F3B"})
         sca.update_traces(marker=dict(size=5, opacity=0.7))
         sca.update_layout(xaxis_title="", yaxis_title="", xaxis_showticklabels=False, yaxis_showticklabels=False)
         chart(sca, 330)
@@ -1087,8 +1161,8 @@ elif page == "故障自检":
                     f"最可能的问题：{top}，概率 {pm[top]:.0%}。先按下面的步骤处理，不要带病继续飞。")
 
         order = sorted(pm, key=pm.get, reverse=True)
-        cmap = {"正常": "#0E5A5A", "电机过热": "#A3483B", "电池异常": "#A3483B",
-                "信号丢失": "#A9762B", "GPS 漂移": "#2F7C75"}
+        cmap = {"正常": "#0A7E90", "电机过热": "#CB4F3B", "电池异常": "#CB4F3B",
+                "信号丢失": "#C58A2A", "GPS 漂移": "#3FA8B8"}
         bar = go.Figure(go.Bar(
             x=[pm[k] for k in order], y=order, orientation="h",
             marker_color=[cmap.get(k, "#8A929C") for k in order],
@@ -1140,9 +1214,9 @@ elif page == "电池台账":
     with c1:
         bar = go.Figure(go.Bar(
             x=dfb["no"], y=dfb["cycles"],
-            marker_color=["#A3483B" if c >= 400 else "#A9762B" if c >= 300 else "#0E5A5A" for c in dfb["cycles"]],
+            marker_color=["#CB4F3B" if c >= 400 else "#C58A2A" if c >= 300 else "#0A7E90" for c in dfb["cycles"]],
             text=dfb["cycles"], textposition="outside"))
-        bar.add_hline(y=400, line_dash="dash", line_color="#A3483B",
+        bar.add_hline(y=400, line_dash="dash", line_color="#CB4F3B",
                       annotation_text="厂商更换红线 400 次", annotation_position="top right",
                       annotation_font_size=11)
         bar.update_layout(title="各电池循环次数", yaxis_title="次", xaxis_title="", showlegend=False)
@@ -1173,10 +1247,10 @@ elif page == "电池台账":
     with c1:
         life = go.Figure(go.Bar(
             x=dfb["估算容量"], y=dfb["no"], orientation="h",
-            marker_color=["#A3483B" if v < 80 else "#A9762B" if v < 90 else "#0E5A5A"
+            marker_color=["#CB4F3B" if v < 80 else "#C58A2A" if v < 90 else "#0A7E90"
                           for v in dfb["估算容量"]],
             text=[f"{v:.0f}%" for v in dfb["估算容量"]], textposition="outside"))
-        life.add_vline(x=80, line_dash="dash", line_color="#A3483B",
+        life.add_vline(x=80, line_dash="dash", line_color="#CB4F3B",
                        annotation_text="80% 更换线", annotation_position="bottom right",
                        annotation_font_size=11)
         life.update_layout(title="按循环数估算的容量", xaxis_range=[0, 108], xaxis_title="")
@@ -1303,7 +1377,7 @@ elif page == "我的档案":
     names = list(st.session_state.profiles)
     lp = p.get("last_preflight")
     st.markdown(
-        f'<div class="card" style="border-left-color:#0E5A5A">'
+        f'<div class="card" style="border-left-color:#0A7E90">'
         f'<h4 style="font-size:17px">{p["name"]}</h4>'
         f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
         f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
@@ -1312,7 +1386,7 @@ elif page == "我的档案":
          ("上次评估", lp["level"] if lp else "未评估")])
 
     section("切换档案")
-    st.caption("点一下就切过去，侧栏的选择框也会跟着变；各档案的电池台账和上次评估互不影响。")
+    st.caption("点一下就切过去，顶部档案切换也跟着变；各档案的电池台账和上次评估互不影响。")
     cols = st.columns(min(4, len(names)))
     for i, nm in enumerate(names):
         with cols[i % len(cols)]:
@@ -1486,7 +1560,7 @@ elif page == "使用分析":
                 cnt = dfp["level"].value_counts().reindex(order).fillna(0)
                 bar = go.Figure(go.Bar(
                     x=cnt.index, y=cnt.values,
-                    marker_color=["#0E5A5A", "#A9762B", "#A3483B", "#A3483B"],
+                    marker_color=["#0A7E90", "#C58A2A", "#CB4F3B", "#CB4F3B"],
                     text=[f"{int(v)}" for v in cnt.values], textposition="outside"))
                 bar.update_layout(title="起飞评估等级分布", yaxis_title="次数", xaxis_title="")
                 chart(bar, 300)
@@ -1497,7 +1571,7 @@ elif page == "使用分析":
                 dfp["月"] = dfp["时间"].dt.strftime("%Y-%m")
                 g = dfp.groupby("月").apply(lambda x: (x["level"] == "低风险").mean(), include_groups=False)
                 line = go.Figure(go.Scatter(x=g.index, y=g.values, mode="lines+markers",
-                                            line=dict(color="#0E5A5A", width=2.4),
+                                            line=dict(color="#0A7E90", width=2.4),
                                             marker=dict(size=7), fill="tozeroy",
                                             fillcolor="rgba(34,211,238,.10)"))
                 line.update_layout(title="每月可飞率", yaxis_tickformat=".0%",
@@ -1514,10 +1588,10 @@ elif page == "使用分析":
                 trend = go.Figure()
                 trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["anomaly_rate"] * 100,
                                            mode="lines+markers", name="异常片段占比",
-                                           line=dict(color="#A3483B", width=2)))
+                                           line=dict(color="#CB4F3B", width=2)))
                 trend.add_trace(go.Scatter(x=dff_s["时间"], y=dff_s["hover_share"] * 100,
                                            mode="lines+markers", name="悬停占比",
-                                           line=dict(color="#5B7186", width=2)))
+                                           line=dict(color="#536A7C", width=2)))
                 trend.update_layout(title="异常率与悬停占比", yaxis_title="%", xaxis_title="")
                 chart(trend, 300)
             with c2:
@@ -1531,7 +1605,7 @@ elif page == "使用分析":
                     bats = bats.sort_values("健康分")
                     b = go.Figure(go.Bar(
                         x=bats["健康分"], y=bats["no"], orientation="h",
-                        marker_color=["#A3483B" if s < 60 else "#A9762B" if s < 80 else "#0E5A5A"
+                        marker_color=["#CB4F3B" if s < 60 else "#C58A2A" if s < 80 else "#0A7E90"
                                       for s in bats["健康分"]],
                         text=bats["健康分"], textposition="outside"))
                     b.update_layout(title="电池健康排序", xaxis_range=[0, 108], xaxis_title="")
