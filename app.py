@@ -1869,7 +1869,10 @@ elif page == "任务规划":
 航线：{lines} 条｜照片 {photos} 张｜航程 {route_m / 1000:.1f} km
 时间：约 {fly_min:.0f} min｜电池 {batteries} 块｜数据 {data_gb:.1f} GB
 """
-    st.download_button("下载任务卡", task_card, file_name="任务规划卡.txt", width="stretch")
+    st.info("**规划结果已经生成，不需要下载任务卡。** 需要调整就改左侧参数；现场执行直接按上方数字走即可。")
+    with st.expander("需要带出门？下载任务卡（可选）"):
+        st.caption("任务卡只是纯文本副本，不影响规划结果；不下载也可以直接按上面的参数执行。")
+        st.download_button("下载任务卡（可选）", task_card, file_name="任务规划卡.txt", width="stretch")
 
 # ================= 4. 飞完复盘 =================
 elif page == "飞行复盘":
@@ -1943,7 +1946,9 @@ elif page == "飞行复盘":
                  f"<br><br>{names[c][1]}")
 
     top_pat = df["簇"].map(lambda c: names[c][0]).value_counts().index[0]
-    if st.button("保存本次复盘到档案", width="content"):
+    st.info("**复盘结果已经生成，不需要下载报告。** 想把这次飞行记入「使用分析」，点下方"
+            "「保存本次复盘到档案」；下载报告只是可选副本。")
+    if st.button("保存本次复盘到档案", width="stretch", type="primary"):
         DB.add_flight(p["name"], int(len(df)), float(anom_rate),
                       float(df["悬停占比"].mean()), float(df["最大高度_m"].max()), top_pat)
         st.success("已保存。去「使用分析」能看异常率与悬停占比的变化。")
@@ -1982,7 +1987,9 @@ elif page == "飞行复盘":
 """ + "\n".join(
         f"- {names[c][0]}：{int((labels == c).sum())} 段，平均速度 {prof.loc[c,'平均速度_m_s']:.1f} m/s，"
         f"悬停 {prof.loc[c,'悬停占比']:.0%}" for c in prof.index) + "\n\n建议：\n" + "\n".join(f"- {a}" for a in advice) + "\n"
-    st.download_button("下载复盘报告", report, file_name="飞行复盘报告.txt", width="stretch")
+    with st.expander("需要带出门？下载复盘报告（可选）"):
+        st.caption("报告只是纯文本副本，不影响保存；不下载也能直接看上面的复盘建议。")
+        st.download_button("下载复盘报告（可选）", report, file_name="飞行复盘报告.txt", width="stretch")
 
 # ================= 4. 出故障了 =================
 elif page == "故障自检":
