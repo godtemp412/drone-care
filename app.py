@@ -65,6 +65,8 @@ h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
 p,li{line-height:1.72}
 
 /* 航前清单：整行可点，扩大触控热区 */
+[data-testid="stElementContainer"]:has([data-testid="stCheckbox"]){width:100%!important}
+[data-testid="stCheckbox"]{width:100%!important;flex:1 1 auto!important}
 [data-testid="stCheckbox"] label{display:flex!important;align-items:center!important;width:100%!important;min-height:36px!important;padding:5px 7px!important;border-radius:7px!important;cursor:pointer!important;transition:background .15s ease}
 [data-testid="stCheckbox"] label:hover{background:#F4F6FF}
 [data-testid="stCheckbox"] label p{font-size:13px!important;cursor:pointer!important}
