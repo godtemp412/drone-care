@@ -740,7 +740,6 @@ FAULT_URGENT = {"正常": "无需处理", "电机过热": "高", "电池异常":
 MODEL_FILE = DATA / "drone_models.json"
 
 
-@st.cache_data(show_spinner=False)
 def load_model_library():
     """官方参数只从本地数据文件读；页面上的修改写进档案，不污染公共机型库。"""
     try:
