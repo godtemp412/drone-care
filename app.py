@@ -56,6 +56,50 @@ html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Micros
  radial-gradient(circle at 14% 50%,rgba(77,107,254,.40) 0 2px,rgba(255,255,255,0) 2.5px),
  radial-gradient(circle at 50% 50%,rgba(77,107,254,.25) 0 1.5px,rgba(255,255,255,0) 2px),
  radial-gradient(circle at 86% 50%,rgba(77,107,254,.40) 0 2px,rgba(255,255,255,0) 2.5px)}
+/* 顶部任务条：轻科幻，不抢工作区 */
+.ops-rail{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:8px 12px 8px 10px;margin:0 0 10px;border:1px solid #DFE5F3;border-radius:9px;background:
+ linear-gradient(100deg,rgba(247,250,255,.96),rgba(255,255,255,.98) 58%,rgba(246,249,255,.9)),
+ radial-gradient(300px 60px at 12% 0%,rgba(77,107,254,.10),transparent 70%);
+ overflow:hidden}
+.ops-rail:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:
+ linear-gradient(rgba(77,107,254,.045) 1px,transparent 1px),
+ linear-gradient(90deg,rgba(77,107,254,.045) 1px,transparent 1px);
+ background-size:17px 17px;mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 80%,transparent 100%)}
+.ops-rail:after{content:"";position:absolute;top:0;bottom:0;width:28%;left:-30%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(77,107,254,.12),transparent);transform:skewX(-18deg);animation:opsScan 7s linear infinite}
+@keyframes opsScan{0%{left:-30%}55%,100%{left:115%}}
+.ops-brand{display:flex;align-items:center;gap:9px;min-width:0;position:relative;z-index:1}
+.ops-mark{width:27px;height:27px;flex:none;border:1px solid rgba(77,107,254,.32);border-radius:7px;background:rgba(255,255,255,.7);display:grid;place-items:center}
+.ops-mark svg{width:19px;height:19px;stroke:#4D6BFE;fill:none;stroke-width:1.1}
+.ops-mark .sweep{transform-origin:50% 50%;animation:opsSweep 8s linear infinite}
+@keyframes opsSweep{to{transform:rotate(360deg)}}
+.ops-brand b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.10em;color:#24324E;line-height:1.1}
+.ops-brand em{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;letter-spacing:.16em;color:#7A87A2;margin-top:3px;display:block}
+.ops-brand .ver{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;color:#98A2B3;border-left:1px solid #E1E7F4;padding-left:8px;margin-left:1px}
+.ops-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;position:relative;z-index:1}
+.ops-mono,.ops-chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;letter-spacing:.04em;color:#73809A;text-decoration:none!important;background:rgba(255,255,255,.72);border:1px solid #E2E8F5;border-radius:5px;padding:5px 7px;white-space:nowrap;transition:border-color .16s ease,background .16s ease}
+.ops-chip{display:inline-flex;align-items:center;gap:5px}
+.ops-chip:hover{border-color:#B8C6FF;background:#fff;color:#3B5BF6}
+.ops-chip span{color:#9AA5B8;margin-right:4px}
+.ops-chip b{color:#26344F;font-weight:650;letter-spacing:0}
+.ops-sys.ok b{color:#15803D}
+.ops-sys.warn b{color:#B45309}
+.ops-switch{font-size:10px;color:#4D6BFE!important;text-decoration:none!important;border-bottom:1px solid rgba(77,107,254,.25);padding:0 1px 2px;white-space:nowrap}
+.ops-switch:hover{border-color:#4D6BFE}
+.ops-alert{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 11px;margin:0 0 13px;border:1px solid #F1DFC3;border-left:2px solid #D97706;border-radius:6px;background:#FFFCF5;font-size:11.8px;line-height:1.55;color:#76521C}
+.ops-alert .pulse{width:6px;height:6px;border-radius:50%;background:#D97706;box-shadow:0 0 0 3px rgba(217,119,6,.12);flex:none}
+.ops-alert b{font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;color:#A16207;text-transform:uppercase}
+.ops-alert span{color:#76521C}
+.ops-alert a{margin-left:auto;color:#B45309!important;font-size:10.5px;text-decoration:none!important;border-bottom:1px solid rgba(180,83,9,.3);white-space:nowrap}
+.ops-alert a:hover{border-color:#B45309}
+.ops-alert.ok{border-color:#CFEBDD;border-left-color:#16A34A;background:#F5FCF8;color:#3D6B54}
+.ops-alert.ok .pulse{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.ops-alert.ok b{color:#15803D}.ops-alert.ok a{color:#15803D!important;border-color:rgba(22,163,74,.3)}
+.head-action{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:#3352E8!important;text-decoration:none!important;background:#EEF2FF;border:1px solid #CBD7FF;border-radius:6px;padding:7px 10px;white-space:nowrap;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.head-action:hover{background:#E4EBFF;border-color:#AFC0FF;transform:translateY(-1px)}
+.head-action span{font-family:ui-monospace,monospace;color:#7D91E8;font-size:12px}
+.ph-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:max-content}
+.ops-rail .ops-alert{margin:0}
+
 @view-transition{navigation:auto}
 @keyframes dcOut{to{opacity:.55;transform:translateY(-2px)}}
 @keyframes dcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -124,11 +168,12 @@ p,li{line-height:1.72}
 .crumb b{color:var(--blue);font-weight:600}
 .ph-profile{font-size:11px;color:#5B6472;text-decoration:none!important;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:6px 10px;white-space:nowrap;margin-top:2px}
 .ph-profile:hover{border-color:#C9D2FF;color:var(--blue)}
+.ph-main{flex:1;min-width:0}
 .ph-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-top:9px}
 .page-head .ph-title{font-size:26px;font-weight:650;color:var(--ink);margin:0;letter-spacing:-.025em;line-height:1.3}
 .page-head p{font-size:13px;color:var(--body);line-height:1.7;max-width:660px;margin:7px 0 0}
-.ph-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:4px}
-.tag{font-size:10.5px;color:var(--mut);background:transparent;border:0;padding:0;white-space:nowrap}
+.ph-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;padding-top:7px}
+.tag{font-size:10.5px;color:#6C778B;background:transparent;border:0;padding:0;white-space:nowrap;display:inline-flex;align-items:center}
 .tag + .tag:before{content:'·';margin:0 7px;color:#C3C8D0}
 
 /* blocks */
@@ -219,9 +264,9 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
 @media (max-width:900px){.batc-grid{margin-top:4px}}
 @media (max-width:900px){.bat-wrap{grid-template-columns:1fr}}
 @media (max-width:900px){
- .mnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px 0 16px;padding:0 24px 8px 0;scrollbar-width:none;scroll-behavior:smooth;mask-image:linear-gradient(90deg,#000 94%,transparent)}
+ .mnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible;border-bottom:1px solid var(--line);margin:10px 0 16px;padding:0 0 8px;scroll-behavior:smooth}
  .mnav::-webkit-scrollbar{display:none}
- .mnav a{flex:none;font-size:12.5px;color:#5B6472;text-decoration:none!important;padding:9px 12px;min-height:40px;border-radius:6px;white-space:nowrap}
+ .mnav a{font-size:11.2px;color:#5B6472;text-decoration:none!important;padding:8px 2px;min-height:36px;border-radius:6px;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}
  .mnav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
  [data-testid="stDataFrame"]{overflow-x:auto!important}
  [data-testid="stDataFrame"]>div{min-width:620px}
@@ -247,10 +292,30 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
  .ring{width:138px;height:138px}
  .ring .in{width:100px;height:100px}
 }
+@media (max-width:900px){
+ .ops-rail{min-height:42px;padding:7px 9px;gap:8px;margin:0 0 8px}
+ .ops-brand b{font-size:10.5px}.ops-brand em{font-size:7.5px}.ops-brand .ver{display:none}
+ .ops-mark{width:24px;height:24px}
+ .ops-mono{display:none}
+ .ops-rail{flex-wrap:nowrap;gap:6px;min-height:44px}
+ .ops-brand{gap:6px}
+ .ops-brand em{display:none}
+ .ops-brand b{font-size:10px}
+ .ops-meta{width:auto;flex:1;max-width:none;justify-content:flex-end;flex-wrap:wrap;gap:4px;padding-top:0;border-top:0}
+ .ops-cycles{display:none}
+ .ops-chip{font-size:8.5px;padding:4px 6px}
+ .ops-switch{font-size:9px}
+ .ops-alert a{margin-left:0}
+ .ops-alert{font-size:11px;padding:7px 9px;gap:6px}
+ .ops-alert a{margin-left:0}
+ .ph-side{align-items:flex-end;width:100%}
+ .head-action{justify-content:center;width:auto;min-height:36px;padding:7px 14px}
+}
 @media (prefers-reduced-motion:reduce){
  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
  .snav a{transition:none!important}
  .mnav{scroll-behavior:auto!important}
+ .ops-rail:after,.ops-mark .sweep{animation:none!important}
 }
 </style>
 """
@@ -258,26 +323,101 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
 st.markdown(CSS, unsafe_allow_html=True)
 
 
+def profile_issues(p):
+    """按业务优先级列出当前档案真实存在的问题；不猜天气、不编读数。"""
+    meta = p.get("meta", {}) or {}
+    pre = meta.get("preflight", {}) if isinstance(meta.get("preflight"), dict) else {}
+    done = pre.get("done", {}) if isinstance(pre.get("done"), dict) else {}
+    name = p["name"]
+    url = lambda key: f"?p={key}&profile={quote(name)}"
+    issues = []
+    if str(meta.get("reg_status", "") or "") != "已登记" and not done.get("已完成实名登记"):
+        issues.append(("warn", "登记", "档案里还没有实名登记状态，去「合规与证件」确认一下再飞。", url("compliance"), "去确认"))
+    ins = str(meta.get("insurance_expire", "") or "")
+    if not ins:
+        issues.append(("warn", "保险", "责任险还没记录，起飞前留两分钟把有效期补进档案。", url("compliance"), "去补充"))
+    else:
+        try:
+            ins_day = date.fromisoformat(ins)
+            if ins_day < date.today():
+                issues.append(("warn", "保险", f"责任险已于 {ins_day.isoformat()} 到期，续保前不要安排商业任务。", url("compliance"), "去处理"))
+        except Exception:
+            issues.append(("warn", "保险", "责任险到期日格式不完整，去「合规与证件」重新填一次。", url("compliance"), "去检查"))
+    cycles = int(p.get("cycles", 0) or 0)
+    if cycles >= 250:
+        issues.append(("warn", "电池", f"电池平均 {cycles} 循环，今天航前重点查鼓包、压差和卡扣。", url("battery"), "看电池"))
+    try:
+        since = (date.today().month - int(p.get("last_service", 1))) % 12
+        if since >= 6:
+            issues.append(("warn", "保养", f"距上次保养约 {since} 个月，先查桨叶裂纹和电机异响。", url("service"), "看保养"))
+    except Exception:
+        pass
+    if not p.get("last_preflight"):
+        issues.append(("warn", "评估", "这个档案还没做过起飞评估，今天出门前先跑一次。", url("takeoff"), "开始评估"))
+    return issues or [("ok", "系统", "当前待处理项已清空；飞前仍建议按清单走一遍。", url("takeoff"), "开始航前检查")]
+
 def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="tag">{c}</span>' for c in chips)
-    st.markdown('<div class="top-band"></div>', unsafe_allow_html=True)
     p = st.session_state.profile
     onboarded = bool(p.get("meta", {}).get("onboarded"))
     _pq = f'&profile={quote(p["name"])}' if onboarded else ""
     prof = (f'<a class="ph-profile" href="?p=profiles{_pq}" target="_self">{escape(p["name"])} · 切换</a>'
             if onboarded else '<span class="ph-profile">首次配置</span>')
+    if onboarded:
+        issues = profile_issues(p)
+        alert = issues[0]
+        issue_count = sum(1 for i in issues if i[0] == "warn")
+        action_key, action_label = (("mission", "规划航线") if page_key == "takeoff"
+                                    else ("insights", "看使用分析") if page_key == "debrief"
+                                    else ("service", "看保养计划") if page_key == "diagnose"
+                                    else ("takeoff", "开始航前检查"))
+        alert_html = (f'<div class="ops-alert {alert[0]}"><span class="pulse"></span>'
+                      f'<b>{alert[1]}</b><span>{escape(alert[2])}</span>'
+                      f'<a href="{alert[3]}" target="_self">{alert[4]} →</a></div>')
+        rail_alert = f"{issue_count} 待处理" if issue_count else "正常"
+        rail = (
+            '<div class="ops-rail">'
+            '<div class="ops-brand"><span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
+            '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>'
+            '<path d="M12 3v18M3 12h18" opacity=".55"/>'
+            '<path class="sweep" d="M12 12L18.5 5.5" stroke="#4D6BFE" stroke-width="1.4"/>'
+            '<circle cx="12" cy="12" r="1.4" fill="#4D6BFE"/></svg></span>'
+            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.4</span></div>'
+            '<div class="ops-meta">'
+            f'<span class="ops-mono">{datetime.now().strftime("%m.%d · %H:%M")}</span>'
+            f'<a class="ops-chip" href="?p=status{_pq}" target="_self" title="打开飞机状态"><span>UAV</span><b>{escape(p["model"])}</b></a>'
+            f'<a class="ops-chip ops-cycles" href="?p=battery{_pq}" target="_self" title="打开电池台账"><span>CYCLES</span><b>{p["cycles"]}</b></a>'
+            f'<a class="ops-chip ops-sys {"ok" if not issue_count else "warn"}" href="{alert[3]}" target="_self" title="{escape(alert[2])}"><span>SYS</span><b>{rail_alert}</b></a>'
+            f'<a class="ops-switch" href="?p=profiles{_pq}" target="_self">切换档案</a>'
+            '</div></div>'
+        )
+    else:
+        alert_html = ""
+        rail = (
+            '<div class="ops-rail"><div class="ops-brand"><span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
+            '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18" opacity=".55"/></svg></span>'
+            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.4</span></div>'
+            '<div class="ops-meta"><span class="ops-mono">SETUP</span><span class="ops-chip"><span>STATE</span><b>首次配置</b></span></div></div>'
+        )
+        action_key, action_label = "profiles", "继续配置"
+    st.markdown(rail, unsafe_allow_html=True)
     st.markdown(
         f'<div class="page-head"><div class="crumb"><div class="l"><span>DroneCare / 工作台</span>'
         f'<b>{idx} · {tag}</b></div>{prof}</div>'
-        f'<div class="ph-row"><div><div class="ph-title">{title}</div><p>{desc}</p></div>'
-        f'<div class="ph-tools">{chip_html}</div></div></div>',
+        f'<div class="ph-row"><div class="ph-main"><div class="ph-title">{title}</div><p>{desc}</p>'
+        f'<div class="ph-tools">{chip_html}</div></div>'
+        f'<div class="ph-side"><a class="head-action" href="?p={action_key}{_pq}" target="_self">{action_label} <span>→</span></a>'
+        f'</div></div></div>',
         unsafe_allow_html=True)
+    if alert_html and alert[0] != "ok":
+        st.markdown(alert_html, unsafe_allow_html=True)
     if onboarded:
         mnav = ""
         for key, name, _short in PAGE_ITEMS:
             on = " on" if key == page_key else ""
             mnav += f'<a class="{on}" href="?p={key}&profile={quote(p["name"])}" target="_self">{name}</a>'
         st.markdown(f'<div class="mnav">{mnav}</div>', unsafe_allow_html=True)
+
 
 def hud(items):
     inner = "".join(f'<div class="hud-item"><span>{k}</span><b>{v}</b></div>' for k, v in items)
@@ -305,7 +445,10 @@ def card(title, body):
 
 def tiles(items):
     out = ""
+    pname = st.session_state.get("profile", {}).get("name", "")
     for no, title, body, _art, href in items:
+        if pname and href.startswith("?p=") and "profile=" not in href:
+            href += "&profile=" + quote(pname)
         out += (f'<a href="{href}" target="_self"><span class="ql">{no}</span>'
                 f'<div class="qtitle">{title}</div><p>{body}</p><span class="go"><span>查看详情</span><span>→</span></span></a>')
     st.markdown(f'<div class="quick">{out}</div>', unsafe_allow_html=True)
@@ -682,7 +825,7 @@ with st.sidebar:
             f'<div class="mt">{p["model"]} · {p["endurance"]} min · 平均 {p["cycles"]} 循环</div>'
             f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
             f'<div class="mt">{last_txt}</div></div>'
-            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.3.2</div>',
+            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.4</div>',
             unsafe_allow_html=True)
     else:
         st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 10 个功能入口。</div>',
@@ -744,7 +887,7 @@ if page == "飞机状态":
     health_service = max(10, 100 - since_service * 10)
     health = round(health_battery * 0.42 + health_age * 0.2 + health_hours * 0.2 + health_service * 0.18)
 
-    c1, c2 = st.columns([1, 1.25])
+    c1, c2 = st.columns([1, 1.618], gap="large")
     with c1:
         st.markdown(
             f'<div class="ring" style="--p:{health}"><div class="in">'
@@ -837,12 +980,12 @@ elif page == "起飞决策":
     _ck_notice = st.session_state.pop("_ck_notice", None)
     if _ck_notice:
         st.toast(_ck_notice, icon="✅" if _ck_notice.startswith("已确认") else "↩️")
-    hero("02", "PRE-FLIGHT", "起飞决策",
+    hero("02", "评估", "起飞决策",
          "填当天风、能见度、电量和任务，系统先算够不够飞完，再给能飞、谨慎、别飞的结论和调整办法。",
          ["续航", "风险", "检查清单"])
 
     p = st.session_state.profile
-    left, right = st.columns([1.15, 1])
+    left, right = st.columns([1.618, 1], gap="large")
 
     with left:
         section("本次任务")
@@ -851,17 +994,17 @@ elif page == "起飞决策":
         airspace = b.selectbox("空域性质", ["开放空域", "报备空域", "管控空域"])
         period = c.selectbox("时段", ["清晨", "上午", "中午", "下午", "傍晚", "夜间"])
         d, e, f = st.columns(3)
-        dur = d.slider("计划飞行时长 min", 5, 90, 25)
-        height = e.slider("计划飞行高度 m", 10, 400, 80)
-        load = f.slider("挂载重量 kg", 0, 20, 2)
+        dur = d.slider("计划飞行时长 min", 5, 90, 25, help="从起飞到落地的总时间，含悬停和返航；不确定就按任务最坏情况填。")
+        height = e.slider("计划飞行高度 m", 10, 400, 80, help="填相对地面的真高；楼顶起飞按楼顶到飞机的垂直距离算，不是海拔。")
+        load = f.slider("挂载重量 kg", 0, 20, 2, help="含相机、云台、保护罩、挂载件在内的全部起飞重量。")
         g, h, i = st.columns(3)
-        wind = g.slider("风速 m/s", 0.0, 15.0, 4.0, 0.5)
-        vis = h.slider("能见度 km", 0.2, 20.0, 8.0, 0.2)
-        battery = i.slider("起飞前电量 %", 10, 100, 85)
+        wind = g.slider("风速 m/s", 0.0, 15.0, 4.0, 0.5, help="用当地气象的 10 分钟平均风速，不要填阵风峰值；阵风会让实际风险更高。")
+        vis = h.slider("能见度 km", 0.2, 20.0, 8.0, 0.2, help="以能看清起降点和返航方向为准；雾、霾、逆光都要按实际目视距离下调。")
+        battery = i.slider("起飞前电量 %", 10, 100, 85, help="起飞前静置 5 分钟后读 App 电量，不要用刚充完还很热的电池读数。")
         wind_cap, wind_src = wind_limit_info(p)
         st.caption(f"这架飞机的抗风上限：{wind_cap:.1f} m/s（{wind_src}；超过此值按极限风险处理）。")
 
-        with st.expander("航前检查清单（自选项目 · 逐项确认）", expanded=True):
+        with st.expander("航前检查清单（自选项目 · 整行可点）", expanded=True):
             quick = ["桨叶无裂纹、无缺角", "电池卡扣锁紧、无鼓包", "返航点已刷新",
                      "净空无高压线、无高大障碍", "已完成实名登记", "能见度满足目视飞行",
                      "风速在机型抗风上限内", "GPS 星数 ≥12、HDOP ≤1.5"]
@@ -1107,7 +1250,7 @@ elif page == "起飞决策":
                    "参数依据：DJI 官方续航/抗风参数、CAAC 120 m 空域规定、DJI 400 次电池更换红线；页底「数据依据与公开来源」可查看原文。")
 
     section("风险构成")
-    c1, c2 = st.columns([1.1, 1])
+    c1, c2 = st.columns([1.618, 1], gap="large")
     with c1:
         vals = [prob_map.get(k, 0) for k in rank]
         bar = go.Figure(go.Bar(
@@ -1173,7 +1316,7 @@ elif page == "任务规划":
         "4/3 英寸 · 20MP": (17.3, 5280, 3956, 12.29),
     }
     p = st.session_state.profile
-    left, right = st.columns([1, 1.15])
+    left, right = st.columns([1, 1.618], gap="large")
     with left:
         section("场地与设备")
         cam = st.selectbox("相机", list(CAMS.keys()), index=2)
@@ -1207,7 +1350,7 @@ elif page == "任务规划":
     with right:
         section("资源预算")
         hud([("GSD", f"{gsd_cm:.1f} cm/px"), ("LINES", f"{lines}"),
-             ("PHOTOS", f"{photos}"), ("TIME", f"{fly_min:.0f} min"), ("BATTERY", f"{batteries} 块")])
+             ("PHOTOS", f"{photos}"), ("TIME", f"{fly_min:.0f} min"), ("电池", f"{batteries} 块")])
         m1, m2 = st.columns(2)
         m1.metric("单张覆盖", f"{foot_w:.0f} × {foot_h:.0f} m")
         m2.metric("覆盖效率", f"{area_ha / (fly_min / 60):.1f} 公顷/小时",
@@ -1293,7 +1436,7 @@ elif page == "飞行复盘":
     hud([("SEGMENTS", f"{len(df)}"), ("PATTERNS", "4 类"),
          ("ANOMALY", f"{anom_rate:.1%}"), ("MODEL", "KMeans + iForest")])
 
-    c1, c2 = st.columns([1, 1.15])
+    c1, c2 = st.columns([1, 1.618], gap="large")
     with c1:
         cnt = df["簇"].value_counts().sort_index()
         dfc = pd.DataFrame({"簇": cnt.index, "片段数": cnt.values,
@@ -1378,7 +1521,7 @@ elif page == "故障自检":
     with st.spinner("正在比对故障特征…"):
         clf, acc, classes = fault_model()
     p = st.session_state.profile
-    left, right = st.columns([1, 1.1])
+    left, right = st.columns([1, 1.618], gap="large")
     with left:
         section("读到的数据")
         temp = st.slider("电机温度 ℃", 25, 100, 62, 1, format="%d ℃")
@@ -1490,7 +1633,7 @@ elif page == "电池台账":
     section("寿命预测")
     dfb["估算容量"] = (100 - dfb["cycles"] * 0.04).clip(lower=0).round(1)
     dfb["距 80% 还剩"] = ((dfb["估算容量"] - 80) / 0.04).clip(lower=0).round(0)
-    c1, c2 = st.columns([1.1, 1])
+    c1, c2 = st.columns([1.618, 1], gap="large")
     with c1:
         life = go.Figure(go.Bar(
             x=dfb["估算容量"], y=dfb["no"], orientation="h",
@@ -1565,10 +1708,10 @@ elif page == "保养计划":
     life_left = max(0, 100 - p["cycles"] / 400 * 100)
     cycles_left = max(0, 400 - p["cycles"])
 
-    hud([("BATTERY", f"{life_left:.0f}% 剩余"), ("AVG CYCLES", f'{p["cycles"]} 次'),
-         ("HOURS", f'{p["hours"]} h'), ("SERVICE", f'{p["last_service"]} 月')])
+    hud([("电池", f"{life_left:.0f}% 剩余"), ("AVG CYCLES", f'{p["cycles"]} 次'),
+         ("HOURS", f'{p["hours"]} h'), ("上次保养", f'{p["last_service"]} 月')])
 
-    c1, c2 = st.columns([1, 1.2])
+    c1, c2 = st.columns([1, 1.618], gap="large")
     with c1:
         st.markdown(
             f'<div class="ring" style="--p:{life_left:.0f}"><div class="in">'
@@ -1817,7 +1960,7 @@ elif page == "使用分析":
 
     if n_pf or n_fl:
         section("出勤与风险")
-        c1, c2 = st.columns([1, 1.2])
+        c1, c2 = st.columns([1, 1.618], gap="large")
         with c1:
             if n_pf:
                 order = ["低风险", "中风险", "高风险", "极高风险"]
@@ -1950,7 +2093,7 @@ elif page == "使用分析":
 
 # ================= 10. 合规与证件 =================
 elif page == "合规与证件":
-    hero("10", "COMPLIANCE", "合规与证件",
+    hero("10", "登记", "合规与证件",
          "实名登记、责任险、执照、常飞空域集中在一处；快到期会提前提醒，起飞评估也会把过期证件算进风险。",
          ["到期提醒", "证件归档", "空域自查"])
 
@@ -1979,11 +2122,11 @@ elif page == "合规与证件":
     if ins_days is None:
         card("责任险未填写", "经营性飞行和小型以上无人机的非经营性飞行，按规定要投保责任险。把到期日填进来，系统会提前 30 天提醒。")
     elif ins_days < 0:
-        verdict("stop", "INSURANCE", f"责任险已过期 {abs(ins_days)} 天", "过期期间飞行，发生事故要自己承担全部损失，先去续保。")
+        verdict("stop", "保险", f"责任险已过期 {abs(ins_days)} 天", "过期期间飞行，发生事故要自己承担全部损失，先去续保。")
     elif ins_days <= 30:
-        verdict("warn", "INSURANCE", f"责任险还有 {ins_days} 天到期", "建议本周续保，避免出现空档期。")
+        verdict("warn", "保险", f"责任险还有 {ins_days} 天到期", "建议本周续保，避免出现空档期。")
     else:
-        verdict("safe", "INSURANCE", f"责任险有效，剩余 {ins_days} 天", f"到期日 {ins_day.isoformat()}，系统会在 30 天内再次提醒。")
+        verdict("safe", "保险", f"责任险有效，剩余 {ins_days} 天", f"到期日 {ins_day.isoformat()}，系统会在 30 天内再次提醒。")
 
     section("更新证件信息")
     with st.form("compliance_form"):
