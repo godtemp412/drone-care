@@ -63,6 +63,12 @@ html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Micros
 ::view-transition-new(root){animation:dcIn .26s cubic-bezier(.22,.61,.36,1) both}
 h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
 p,li{line-height:1.72}
+
+/* 航前清单：整行可点，扩大触控热区 */
+[data-testid="stCheckbox"] label{display:flex!important;align-items:center!important;width:100%!important;min-height:36px!important;padding:5px 7px!important;border-radius:7px!important;cursor:pointer!important;transition:background .15s ease}
+[data-testid="stCheckbox"] label:hover{background:#F4F6FF}
+[data-testid="stCheckbox"] label p{font-size:13px!important;cursor:pointer!important}
+[data-testid="stCheckbox"] input{cursor:pointer!important}
 [data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--line);min-width:236px;max-width:236px}
 [data-testid="stSidebar"]>div:first-child{padding-top:0}
 [data-testid="stSidebarContent"]{padding:16px 14px 20px}
@@ -892,7 +898,7 @@ elif page == "起飞决策":
                 sync_profile(p)
 
             progress_slot = st.empty()
-            st.caption("逐项确认：勾选 = 已完成，进度和结论立即重算。状态按档案保存 12 小时，切页/刷新不丢，超时自动重置。")
+            st.caption("点击方框或文字即可勾选/取消；勾选 = 已完成，进度和结论立即重算。状态按档案保存 12 小时，切页/刷新不丢，超时自动重置。")
             b_ok, b_reset = st.columns([1, 1])
             with b_ok:
                 if st.button("一键全部确认", width="stretch") and picked:
