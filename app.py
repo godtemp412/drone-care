@@ -1,9 +1,10 @@
 """
-无人机使用管家 · DroneCare
+翼巡 AeroX · 无人机智能管家
 从"买回来怎么用"出发：起飞前判断能不能飞、飞完看飞得怎么样、出问题知道怎么处理、长期知道什么时候保养。
 
 运行：streamlit run app.py
 """
+import base64
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -27,9 +28,16 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-DATA = __import__("pathlib").Path(__file__).parent / "data"
+APP_DIR = Path(__file__).parent
+DATA = APP_DIR / "data"
+ICON_PATH = APP_DIR / "assets" / "aerox_icon.png"
+ICON_SMALL_PATH = APP_DIR / "assets" / "aerox_icon_128.png"
+ICON_URI = ""
+if ICON_SMALL_PATH.exists():
+    ICON_URI = "data:image/png;base64," + base64.b64encode(ICON_SMALL_PATH.read_bytes()).decode()
 
-st.set_page_config(page_title="DroneCare · 无人机使用管家", page_icon="🛰️", layout="wide")
+st.set_page_config(page_title="翼巡 AeroX · 无人机智能管家",
+                   page_icon=str(ICON_PATH) if ICON_PATH.exists() else "🛰️", layout="wide")
 
 CYAN = "#93B4FF"
 TEAL = "#4D6BFE"
@@ -68,12 +76,10 @@ html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Micros
 .ops-rail:after{content:"";position:absolute;top:0;bottom:0;width:28%;left:-30%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(77,107,254,.12),transparent);transform:skewX(-18deg);animation:opsScan 7s linear infinite}
 @keyframes opsScan{0%{left:-30%}55%,100%{left:115%}}
 .ops-brand{display:flex;align-items:center;gap:9px;min-width:0;position:relative;z-index:1}
-.ops-mark{width:27px;height:27px;flex:none;border:1px solid rgba(77,107,254,.32);border-radius:7px;background:rgba(255,255,255,.7);display:grid;place-items:center}
-.ops-mark svg{width:19px;height:19px;stroke:#4D6BFE;fill:none;stroke-width:1.1}
-.ops-mark .sweep{transform-origin:50% 50%;animation:opsSweep 8s linear infinite}
-@keyframes opsSweep{to{transform:rotate(360deg)}}
-.ops-brand b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.10em;color:#24324E;line-height:1.1}
-.ops-brand em{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;letter-spacing:.16em;color:#7A87A2;margin-top:3px;display:block}
+.ops-mark{width:28px;height:28px;flex:none;border:0;border-radius:7px;background:transparent;display:grid;place-items:center;overflow:hidden;box-shadow:0 2px 7px rgba(6,21,51,.18)}
+.ops-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.ops-brand b{font-family:"Inter","PingFang SC","Noto Sans SC",sans-serif;font-size:12.5px;letter-spacing:.02em;color:#24324E;line-height:1.1;font-weight:700}
+.ops-brand em{font-style:normal;font-size:8px;letter-spacing:.08em;color:#7A87A2;margin-top:3px;display:block}
 .ops-brand .ver{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;color:#98A2B3;border-left:1px solid #E1E7F4;padding-left:8px;margin-left:1px}
 .ops-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;position:relative;z-index:1}
 .ops-mono,.ops-chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;letter-spacing:.04em;color:#73809A;text-decoration:none!important;background:rgba(255,255,255,.72);border:1px solid #E2E8F5;border-radius:5px;padding:5px 7px;white-space:nowrap;transition:border-color .16s ease,background .16s ease}
@@ -139,10 +145,10 @@ p,li{line-height:1.72}
 
 /* sidebar */
 .sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px}
-.sbrand .mark{width:30px;height:30px;border-radius:8px;background:var(--blue);display:grid;place-items:center;flex:none}
-.sbrand .mark svg{width:19px;height:19px}
+.sbrand .mark{width:34px;height:34px;border-radius:10px;background:#06152F;display:grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 2px 8px rgba(6,21,51,.16)}
+.sbrand .mark img{width:100%;height:100%;object-fit:cover;display:block}
 .sbrand b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
-.sbrand small{display:block;font-size:10px;color:var(--mut);margin-top:2px}
+.sbrand small{display:block;font-size:9.5px;color:var(--mut);margin-top:2px}
 .snav{display:flex;flex-direction:column;gap:2px;margin:2px 0 12px}
 .snav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:#5B6472;text-decoration:none!important;line-height:1.2;transition:background .18s ease,color .18s ease,transform .18s ease}
 .snav a svg{width:16px;height:16px;flex:none;stroke:#8A919E;stroke-width:1.5;fill:none}
@@ -439,12 +445,8 @@ def hero(idx, tag, title, desc, chips=()):
         rail_alert = f"{issue_count} 待处理" if issue_count else "正常"
         rail = (
             '<div class="ops-rail">'
-            '<div class="ops-brand"><span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
-            '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>'
-            '<path d="M12 3v18M3 12h18" opacity=".55"/>'
-            '<path class="sweep" d="M12 12L18.5 5.5" stroke="#4D6BFE" stroke-width="1.4"/>'
-            '<circle cx="12" cy="12" r="1.4" fill="#4D6BFE"/></svg></span>'
-            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.6</span></div>'
+            f'<div class="ops-brand"><span class="ops-mark"><img src="{ICON_URI}" alt="翼巡 AeroX"></span>'
+            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.6</span></div>'
             '<div class="ops-meta">'
             f'<span class="ops-mono">{datetime.now().strftime("%m.%d · %H:%M")}</span>'
             f'<a class="ops-chip" href="?p=status{_pq}" target="_self" title="打开飞机状态"><span>UAV</span><b>{escape(p["model"])}</b></a>'
@@ -456,15 +458,15 @@ def hero(idx, tag, title, desc, chips=()):
     else:
         alert_html = ""
         rail = (
-            '<div class="ops-rail"><div class="ops-brand"><span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
-            '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18" opacity=".55"/></svg></span>'
-            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.6</span></div>'
+            '<div class="ops-rail"><div class="ops-brand">'
+            f'<span class="ops-mark"><img src="{ICON_URI}" alt="翼巡 AeroX"></span>'
+            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.6</span></div>'
             '<div class="ops-meta"><span class="ops-mono">SETUP</span><span class="ops-chip"><span>STATE</span><b>首次配置</b></span></div></div>'
         )
         action_key, action_label = "profiles", "继续配置"
     st.markdown(rail, unsafe_allow_html=True)
     st.markdown(
-        f'<div class="page-head"><div class="crumb"><div class="l"><span>DroneCare / 工作台</span>'
+        f'<div class="page-head"><div class="crumb"><div class="l"><span>翼巡 AeroX / 工作台</span>'
         f'<b>{idx} · {tag}</b></div>{prof}</div>'
         f'<div class="ph-row"><div class="ph-main"><div class="ph-title">{title}</div><p>{desc}</p>'
         f'<div class="ph-tools">{chip_html}</div></div>'
@@ -494,7 +496,7 @@ def model_profile_html(p, link=True, compact=False):
     weight = float(s.get("weight_g", 0) or 0)
     wh = s.get("battery_wh")
     wh_txt = f"{float(wh):.1f} Wh" if wh not in (None, "") else "—"
-    action = (f'<a href="?p=aircraft&profile={quote(p["name"])}" target="_self">管理机型 →</a>'
+    action = (f'<a href="?p=aircraft&profile={quote(p["name"])}&view=library" target="_self">管理机型 →</a>'
               if link else "")
     tags = [f'<span>{escape(str(s.get("category", "")))}</span>',
             f'<span>{escape(str(s.get("battery_version", "标准电池")))}</span>']
@@ -1183,6 +1185,13 @@ if (prof_param and prof_param in st.session_state.profiles
     st.session_state["_url_profile_applied"] = prof_param
 st.session_state.profile = st.session_state.profiles[st.session_state.active]
 
+# 「管理机型」链接进入机型参数库，而不是默认的添加表单。
+_view_link = st.query_params.get("view")
+if (page_key == "aircraft" and _view_link == "library"
+        and st.session_state.get("_aircraft_view_link") != "library"):
+    st.session_state["aircraft_view"] = "机型参数库"
+    st.session_state["_aircraft_view_link"] = "library"
+
 ICONS = {
  "status": '<circle cx="8" cy="8" r="5.2"/><path d="M8 4.6v3.6l2.4 1.4"/>',
  "takeoff": '<path d="M8 13V3.5M4.6 6.9L8 3.5l3.4 3.4"/><path d="M3 13.5h10"/>',
@@ -1202,15 +1211,8 @@ p = st.session_state.profile
 onboarded = bool(p.get("meta", {}).get("onboarded"))
 with st.sidebar:
     st.markdown(
-        '<div class="sbrand"><span class="mark">'
-        '<svg viewBox="0 0 24 24" fill="none">'
-        '<circle cx="12" cy="12" r="2.6" stroke="rgba(255,255,255,.95)" stroke-width="1.2"/>'
-        '<circle cx="4.5" cy="4.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
-        '<circle cx="19.5" cy="4.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
-        '<circle cx="4.5" cy="19.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
-        '<circle cx="19.5" cy="19.5" r="1.6" stroke="rgba(255,255,255,.75)" stroke-width="1"/>'
-        '<path d="M6 6l4.2 4.2M18 6l-4.2 4.2M6 18l4.2-4.2M18 18l-4.2-4.2" stroke="rgba(255,255,255,.45)" stroke-width="1"/>'
-        '</svg></span><div><b>DroneCare</b><small>无人机使用管家</small></div></div>',
+        f'<div class="sbrand"><span class="mark"><img src="{ICON_URI}" alt="翼巡 AeroX"></span>'
+        '<div><b>翼巡 AeroX</b><small>无人机智能管家</small></div></div>',
         unsafe_allow_html=True)
     if onboarded:
         st.markdown('<div class="snav-sec">工作台</div>', unsafe_allow_html=True)
@@ -2647,7 +2649,7 @@ elif page == "我的档案":
     with b1:
         payload = _json.dumps(st.session_state.profiles, ensure_ascii=False, indent=2)
         st.download_button("导出全部档案（JSON）", payload,
-                           file_name="DroneCare_档案备份.json", width="stretch")
+                           file_name="翼巡AeroX_档案备份.json", width="stretch")
     with b2:
         up = st.file_uploader("导入档案备份", type=["json"], key="import_profiles")
         if up is not None:
@@ -2860,7 +2862,7 @@ elif page == "使用分析":
             st.download_button("导出本档案记录（CSV）",
                                export.to_csv(index=False).encode("utf-8-sig"),
                                file_name=f"{p['name']}_使用记录.csv", width="stretch")
-        st.caption("数据库文件 data/dronecare.db；云端容器重建会重置，重要数据请定期导出。")
+        st.caption("本地数据库文件；云端容器重建会重置，重要数据请定期导出。")
 
 # ================= 10. 合规与证件 =================
 elif page == "合规与证件":
