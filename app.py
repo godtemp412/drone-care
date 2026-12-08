@@ -71,6 +71,21 @@ p,li{line-height:1.72}
 [data-testid="stCheckbox"] label:hover{background:#F4F6FF}
 [data-testid="stCheckbox"] label p{font-size:13px!important;cursor:pointer!important}
 [data-testid="stCheckbox"] input{cursor:pointer!important}
+/* 航前清单：按钮式整行确认，鼠标/触屏都不会点空 */
+[class*="st-key-ckbtn_"] button{display:flex!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important;width:100%!important;min-height:40px!important;padding:6px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;border-radius:7px!important;font-size:13px!important;transition:background .15s ease}
+[class*="st-key-ckbtn_"] button:hover{background:#F4F6FF!important}
+[class*="st-key-ckbtn_"] button:active, [class*="st-key-ckbtn_"] button:focus:not(:active){background:transparent!important}
+[class*="st-key-ckbtn_"] button:focus-visible{outline:2px solid #4D6BFE!important;outline-offset:1px!important}
+[class*="st-key-ckbtn_"] button::before{content:"";width:18px;height:18px;flex:none;margin:0 9px 0 0;border:1.5px solid #C9D2FF;border-radius:5px;background:#fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;line-height:1;font-weight:700}
+[class*="st-key-ckbtn_on_"] button::before{content:"✓";background:#4D6BFE;border-color:#4D6BFE}
+[class*="st-key-ckbtn_"] button p{font-size:13px!important;line-height:1.45!important;color:var(--ink)!important;margin:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+[class*="st-key-ckbtn_"] button .stMarkdownEllipsis{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:block!important}
+[class*="st-key-ckbtn_"] button > div{width:100%!important;justify-content:flex-start!important;text-align:left!important}
+[class*="st-key-ckbtn_"] button [data-testid="stMarkdownContainer"]{width:100%!important;text-align:left!important}
+[class*="st-key-ckbtn_"] button [data-testid="stMarkdownContainer"] p{text-align:left!important}
+[class*="st-key-ckbtn_"] button:focus{border:0!important;box-shadow:none!important;background:transparent!important}
+[class*="st-key-ckbtn_"] button[kind="tertiary"], [class*="st-key-ckbtn_"] button[data-testid="stBaseButton-tertiary"]{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:7px!important}
+[class*="st-key-ckbtn_"] button:active{background:#EEF1FF!important}
 [data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--line);min-width:236px;max-width:236px}
 [data-testid="stSidebar"]>div:first-child{padding-top:0}
 [data-testid="stSidebarContent"]{padding:16px 14px 20px}
@@ -667,7 +682,7 @@ with st.sidebar:
             f'<div class="mt">{p["model"]} · {p["endurance"]} min · 平均 {p["cycles"]} 循环</div>'
             f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
             f'<div class="mt">{last_txt}</div></div>'
-            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库</div>',
+            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.3.2</div>',
             unsafe_allow_html=True)
     else:
         st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 10 个功能入口。</div>',
@@ -819,6 +834,9 @@ if page == "飞机状态":
 
 # ================= 2. 能不能飞 =================
 elif page == "起飞决策":
+    _ck_notice = st.session_state.pop("_ck_notice", None)
+    if _ck_notice:
+        st.toast(_ck_notice, icon="✅" if _ck_notice.startswith("已确认") else "↩️")
     hero("02", "PRE-FLIGHT", "起飞决策",
          "填当天风、能见度、电量和任务，系统先算够不够飞完，再给能飞、谨慎、别飞的结论和调整办法。",
          ["续航", "风险", "检查清单"])
@@ -893,14 +911,8 @@ elif page == "起飞决策":
             widget_ver = st.session_state.setdefault("chk_ui_ver", 0)
             prefix = f"ckui_{p['name']}_"
 
-            def _save_check(item, widget_key):
-                check_state[item] = bool(st.session_state.get(widget_key, False))
-                pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                p.setdefault("meta", {})["preflight"] = pf_meta
-                sync_profile(p)
-
             progress_slot = st.empty()
-            st.caption("点击方框或文字即可勾选/取消；勾选 = 已完成，进度和结论立即重算。状态按档案保存 12 小时，切页/刷新不丢，超时自动重置。")
+            st.caption("点击整行或方框即可勾选/取消；勾选 = 已完成，进度和结论立即重算。状态按档案保存 12 小时，切页/刷新不丢，超时自动重置。")
             b_ok, b_reset = st.columns([1, 1])
             with b_ok:
                 if st.button("一键全部确认", width="stretch") and picked:
@@ -908,6 +920,7 @@ elif page == "起飞决策":
                         check_state[i] = True
                     pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     sync_profile(p)
+                    st.session_state["_ck_notice"] = f"已确认全部 {len(picked)} 项"
                     st.session_state["chk_ui_ver"] = widget_ver + 1
                     st.rerun()
             with b_reset:
@@ -916,6 +929,7 @@ elif page == "起飞决策":
                         check_state[i] = False
                     pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     sync_profile(p)
+                    st.session_state["_ck_notice"] = "已全部重置，重新开始航前检查"
                     st.session_state["chk_ui_ver"] = widget_ver + 1
                     st.rerun()
 
@@ -923,24 +937,34 @@ elif page == "起飞决策":
                 sel = [i for i in picked if i in items]
                 if sel:
                     st.markdown(f'<div class="chk-hd">{group}</div>', unsafe_allow_html=True)
-                    cols = st.columns(2)
-                    for k, item in enumerate(sel):
-                        with cols[k % 2]:
-                            ui_key = f"{prefix}{widget_ver}_{item}"
-                            st.checkbox(item, value=bool(check_state.get(item, False)), key=ui_key,
-                                        on_change=_save_check, args=(item, ui_key),
-                                        help="勾选表示这一项已现场确认完成")
+                    for item in sel:
+                        checked = bool(check_state.get(item, False))
+                        if st.button(item,
+                                     key=f"ckbtn_{'on' if checked else 'off'}_{prefix}{widget_ver}_{item}",
+                                     width="stretch", type="tertiary"):
+                            check_state[item] = not checked
+                            pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                            p.setdefault("meta", {})["preflight"] = pf_meta
+                            sync_profile(p)
+                            st.session_state["_ck_notice"] = ("已确认：" if not checked else "已取消：") + item
+                            st.session_state["chk_ui_ver"] = widget_ver + 1
+                            st.rerun()
 
             custom_sel = [i for i in picked if i not in ALL_ITEMS]
             if custom_sel:
                 st.markdown('<div class="chk-hd">我的自定义项</div>', unsafe_allow_html=True)
-                cols = st.columns(2)
-                for k, item in enumerate(custom_sel):
-                    with cols[k % 2]:
-                        ui_key = f"{prefix}{widget_ver}_{item}"
-                        st.checkbox(item, value=bool(check_state.get(item, False)), key=ui_key,
-                                    on_change=_save_check, args=(item, ui_key),
-                                    help="勾选表示这一项已现场确认完成")
+                for item in custom_sel:
+                    checked = bool(check_state.get(item, False))
+                    if st.button(item,
+                                 key=f"ckbtn_{'on' if checked else 'off'}_{prefix}{widget_ver}_{item}",
+                                 width="stretch", type="tertiary"):
+                        check_state[item] = not checked
+                        pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        p.setdefault("meta", {})["preflight"] = pf_meta
+                        sync_profile(p)
+                        st.session_state["_ck_notice"] = ("已确认：" if not checked else "已取消：") + item
+                        st.session_state["chk_ui_ver"] = widget_ver + 1
+                        st.rerun()
 
             done = sum(bool(check_state.get(i, False)) for i in picked)
             miss = len(picked) - done
@@ -980,8 +1004,7 @@ elif page == "起飞决策":
                 st.caption("清单少于 6 项，覆盖不全，结论会按「检查不足」处理。")
 
     # 续航估算
-    with st.spinner("首次加载，正在训练续航模型…"):
-        pipe, r2, _ = energy_model()
+    pipe, r2, _ = energy_model()
     def intensity(load_kg, wind_ms, temp=20.0):
         return float(pipe.predict(pd.DataFrame([{
             "载重_kg": load_kg, "风速_m_s": wind_ms, "气温_℃": temp,
@@ -994,8 +1017,7 @@ elif page == "起飞决策":
     safe_range = est_endurance / 60 * p["cruise"] * 0.55
     usable_min = est_endurance * (battery / 100) * 0.8
 
-    with st.spinner("正在计算风险…"):
-        risk_clf, risk_acc = risk_model()
+    risk_clf, risk_acc = risk_model()
     risk_row = pd.DataFrame([{
         "飞行时长_min": dur, "飞行高度_m": height, "飞行速度_m_s": p["cruise"],
         "剩余电量_pct": battery, "风速_m_s": wind, "能见度_km": vis,
