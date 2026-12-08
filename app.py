@@ -220,6 +220,55 @@ p,li{line-height:1.72}
 .quick .go{font-size:11px;color:#9AA1AC;margin-top:auto;padding-top:12px;display:flex;justify-content:space-between}
 .quick a:hover .go{color:var(--blue)}
 
+/* 机型档案：参数卡、官方基线与机型库 */
+.model-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:16px 18px;margin:2px 0 16px;border:1px solid #DDE4F4;border-radius:10px;background:
+ linear-gradient(110deg,#F7F9FF 0%,#FFFFFF 58%,#F8FAFF 100%);
+ overflow:hidden}
+.model-hero:after{content:"";position:absolute;right:-20px;top:-30px;width:170px;height:110px;background:radial-gradient(circle at 50% 50%,rgba(77,107,254,.13),transparent 68%);pointer-events:none}
+.model-hero .mh-main{min-width:0;position:relative;z-index:1}
+.model-hero .mh-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;letter-spacing:.13em;color:#7A87A2;text-transform:uppercase}
+.model-hero h4{font-size:20px;line-height:1.25;margin:5px 0 4px;color:var(--ink);letter-spacing:-.02em}
+.model-hero p{font-size:11.5px;line-height:1.6;color:#6B7485;margin:0}
+.model-hero .mh-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.model-hero .mh-tags span{font-size:9.5px;color:#4862C9;background:#EEF2FF;border:1px solid #DCE4FF;border-radius:4px;padding:3px 6px}
+.model-hero .mh-tags span.official-line{color:#15803D;background:#F0FBF4;border-color:#CFEBDD}
+.model-hero .mh-tags span.custom-line{color:#B45309;background:#FFF8ED;border-color:#F1DFC3}
+.spec-src{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:6px 0 2px;font-size:10.5px;color:#7A8392;line-height:1.6}
+.spec-src a{font-size:10.5px!important;color:#4D6BFE!important;text-decoration:none!important;border-bottom:1px solid rgba(77,107,254,.25)}
+.model-hero .mh-side{display:flex;align-items:flex-end;gap:6px;flex-direction:column;position:relative;z-index:1}
+.model-hero .mh-side b{font-size:26px;line-height:1;color:var(--ink);letter-spacing:-.03em}
+.model-hero .mh-side small{font-size:9px;color:var(--mut);letter-spacing:.08em}
+.model-hero .mh-side a{font-size:10px;color:#4D6BFE!important;text-decoration:none!important;border-bottom:1px solid rgba(77,107,254,.25);margin-top:5px}
+.spec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#E8ECF5;border:1px solid #E8ECF5;border-radius:8px;overflow:hidden;margin:10px 0 4px}
+.spec-cell{background:#fff;padding:11px 12px;min-width:0}
+.spec-cell span{display:block;font-size:9px;letter-spacing:.07em;color:#8A919E;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spec-cell b{font-size:14px;color:#1C2430;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.spec-cell em{display:block;font-style:normal;font-size:9.5px;color:#949CAA;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spec-note{font-size:10.5px;color:#7A8392;line-height:1.6;margin:6px 0 0}
+.official-line{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:#15803D;background:#F0FBF4;border:1px solid #CFEBDD;border-radius:4px;padding:2px 5px;white-space:nowrap}
+.custom-line{color:#B45309;background:#FFF8ED;border-color:#F1DFC3}
+.model-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:8px 0 12px}
+.mcard{border:1px solid #E5E9F1;border-radius:9px;background:#fff;padding:13px 13px 11px;min-width:0;transition:border-color .15s ease,box-shadow .15s ease}
+.mcard:hover{border-color:#C9D2FF;box-shadow:0 5px 16px -12px rgba(77,107,254,.45)}
+.mcard .mc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.mcard .mc-name{font-size:12.5px;font-weight:650;color:#1C2430;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .mc-cat{font-size:9px;color:#7A87A2;background:#F6F8FC;border-radius:4px;padding:2px 5px;white-space:nowrap}
+.mcard .mc-spec{display:grid;grid-template-columns:1fr 1fr;gap:5px 7px;margin:10px 0 7px}
+.mcard .mc-spec div{font-size:9px;color:#8A919E;white-space:nowrap}
+.mcard .mc-spec b{display:block;font-size:11.5px;color:#2A3342;font-weight:600;margin-top:1px}
+.mcard .mc-src{font-size:9.5px;color:#4D6BFE!important;text-decoration:none!important;border-bottom:1px solid rgba(77,107,254,.2);display:inline-block}
+.compare-bars{display:grid;gap:9px;margin:10px 0 12px}
+.cmp-row{display:grid;grid-template-columns:92px 1fr 74px;align-items:center;gap:9px}
+.cmp-row .cl{font-size:10.5px;color:#6B7485;white-space:nowrap}
+.cmp-track{height:7px;border-radius:4px;background:#EEF1F6;overflow:hidden;position:relative}
+.cmp-track span{display:block;height:7px;border-radius:4px;background:#4D6BFE}
+.cmp-track i{position:absolute;top:-2px;width:1px;height:11px;background:#9AA5B8}
+.cmp-row .cv{font-size:10px;color:#26344F;text-align:right;white-space:nowrap}
+[class*="st-key-add_drone_"] button{border:1px dashed #B9C8F8!important;background:#F8FAFF!important;color:#3B5BF6!important;font-weight:600!important;min-height:34px!important;font-size:12px!important}
+[class*="st-key-add_drone_"] button:hover{background:#EEF2FF!important;border-style:solid!important}
+[data-testid="stSidebar"] [data-testid="stButton"] button{border:1px dashed #B9C8F8!important;background:#F8FAFF!important;color:#3B5BF6!important;font-weight:600!important;min-height:34px!important;font-size:12px!important}
+[data-testid="stSidebar"] [data-testid="stButton"] button:hover{background:#EEF2FF!important;border-style:solid!important}
+
 /* controls */
 [data-testid="stForm"]{background:#FBFCFE;border:1px solid var(--line);border-radius:8px;padding:20px}
 [data-testid="stExpander"]{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
@@ -291,6 +340,12 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
  .quick a{min-height:88px}
  .ring{width:138px;height:138px}
  .ring .in{width:100px;height:100px}
+ .spec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .model-cards{grid-template-columns:1fr 1fr}
+ .model-hero{padding:13px 14px;gap:10px}
+ .model-hero h4{font-size:17px}
+ .model-hero .mh-side{align-items:flex-start;flex-direction:row;flex-wrap:wrap;gap:8px}
+ .cmp-row{grid-template-columns:76px 1fr 58px}
 }
 @media (max-width:900px){
  .ops-rail{min-height:42px;padding:7px 9px;gap:8px;margin:0 0 8px}
@@ -343,6 +398,11 @@ def profile_issues(p):
                 issues.append(("warn", "保险", f"责任险已于 {ins_day.isoformat()} 到期，续保前不要安排商业任务。", url("compliance"), "去处理"))
         except Exception:
             issues.append(("warn", "保险", "责任险到期日格式不完整，去「合规与证件」重新填一次。", url("compliance"), "去检查"))
+    _ps = spec_of(p)
+    if _ps.get("is_custom") and (float(_ps.get("weight_g", 0) or 0) <= 0 or
+                                 float(_ps.get("flight_min", 0) or 0) <= 3 or
+                                 float(_ps.get("max_wind_ms", 0) or 0) <= 0):
+        issues.append(("warn", "机型", "自定义机型的重量、续航或抗风还没填全，专属分析会偏保守。", url("aircraft"), "去补参数"))
     cycles = int(p.get("cycles", 0) or 0)
     if cycles >= 250:
         issues.append(("warn", "电池", f"电池平均 {cycles} 循环，今天航前重点查鼓包、压差和卡扣。", url("battery"), "看电池"))
@@ -370,6 +430,7 @@ def hero(idx, tag, title, desc, chips=()):
         action_key, action_label = (("mission", "规划航线") if page_key == "takeoff"
                                     else ("insights", "看使用分析") if page_key == "debrief"
                                     else ("service", "看保养计划") if page_key == "diagnose"
+                                    else ("status", "回到飞机状态") if page_key == "aircraft"
                                     else ("takeoff", "开始航前检查"))
         alert_html = (f'<div class="ops-alert {alert[0]}"><span class="pulse"></span>'
                       f'<b>{alert[1]}</b><span>{escape(alert[2])}</span>'
@@ -382,7 +443,7 @@ def hero(idx, tag, title, desc, chips=()):
             '<path d="M12 3v18M3 12h18" opacity=".55"/>'
             '<path class="sweep" d="M12 12L18.5 5.5" stroke="#4D6BFE" stroke-width="1.4"/>'
             '<circle cx="12" cy="12" r="1.4" fill="#4D6BFE"/></svg></span>'
-            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.4</span></div>'
+            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.5</span></div>'
             '<div class="ops-meta">'
             f'<span class="ops-mono">{datetime.now().strftime("%m.%d · %H:%M")}</span>'
             f'<a class="ops-chip" href="?p=status{_pq}" target="_self" title="打开飞机状态"><span>UAV</span><b>{escape(p["model"])}</b></a>'
@@ -396,7 +457,7 @@ def hero(idx, tag, title, desc, chips=()):
         rail = (
             '<div class="ops-rail"><div class="ops-brand"><span class="ops-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
             '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18" opacity=".55"/></svg></span>'
-            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.4</span></div>'
+            '<div><b>DRONECARE</b><em>FLIGHT OPS</em></div><span class="ver">V4.5</span></div>'
             '<div class="ops-meta"><span class="ops-mono">SETUP</span><span class="ops-chip"><span>STATE</span><b>首次配置</b></span></div></div>'
         )
         action_key, action_label = "profiles", "继续配置"
@@ -417,6 +478,48 @@ def hero(idx, tag, title, desc, chips=()):
             on = " on" if key == page_key else ""
             mnav += f'<a class="{on}" href="?p={key}&profile={quote(p["name"])}" target="_self">{name}</a>'
         st.markdown(f'<div class="mnav">{mnav}</div>', unsafe_allow_html=True)
+
+
+def model_profile_html(p, link=True, compact=False):
+    """机型档案横幅：同一份 specs 在状态、起飞和机型页保持同一口径。"""
+    s = spec_of(p)
+    base = official_reference_for(s)
+    if s.get("is_custom"):
+        src, cls = "自定义参数", "custom-line"
+    elif s.get("customized"):
+        src, cls = "用户修正值", "custom-line"
+    else:
+        src, cls = "官方参数", "official-line"
+    weight = float(s.get("weight_g", 0) or 0)
+    wh = s.get("battery_wh")
+    wh_txt = f"{float(wh):.1f} Wh" if wh not in (None, "") else "—"
+    action = (f'<a href="?p=aircraft&profile={quote(p["name"])}" target="_self">管理机型 →</a>'
+              if link else "")
+    tags = [f'<span>{escape(str(s.get("category", "")))}</span>',
+            f'<span>{escape(str(s.get("battery_version", "标准电池")))}</span>']
+    if s.get("eu_class"):
+        tags.append(f'<span>欧盟 {escape(str(s["eu_class"]))}</span>')
+    if weight:
+        tags.append(f'<span>{weight:.0f} g</span>')
+    note = s.get("note", "") or "参数来自机型档案，续航与抗风会直接进入起飞与任务计算。"
+    return (
+        '<div class="model-hero" style="margin-top:0">'
+        '<div class="mh-main">'
+        f'<div class="mh-kicker">{escape(str(s.get("brand", "")))} · AIRCRAFT PROFILE</div>'
+        f'<h4>{escape(str(s.get("model_name", p.get("model", "自定义机型"))))}</h4>'
+        f'<p>{escape(note)}</p>'
+        f'<div class="mh-tags">{"".join(tags)}<span class="{cls}">{src}</span></div>'
+        '</div>'
+        '<div class="mh-side">'
+        f'<b>{float(s.get("flight_min", p.get("endurance", 0))):.0f}<small> MIN</small></b>'
+        f'<small>续航 · 抗风 {float(s.get("max_wind_ms", 0)):.1f} m/s · {wh_txt}</small>'
+        f'{action}'
+        '</div></div>'
+    )
+
+
+def model_profile_block(p, link=True):
+    st.markdown(model_profile_html(p, link=link), unsafe_allow_html=True)
 
 
 def hud(items):
@@ -632,33 +735,330 @@ FAULT_URGENT = {"正常": "无需处理", "电机过热": "高", "电池异常":
                 "信号丢失": "中", "GPS 漂移": "低"}
 
 
+# ---------------- 机型参数库 ----------------
+MODEL_FILE = DATA / "drone_models.json"
+
+
+@st.cache_data(show_spinner=False)
+def load_model_library():
+    """官方参数只从本地数据文件读；页面上的修改写进档案，不污染公共机型库。"""
+    try:
+        raw = __import__("json").loads(MODEL_FILE.read_text(encoding="utf-8"))
+        models = raw.get("models", [])
+        return {m["id"]: m for m in models if m.get("id")}
+    except Exception:
+        return {}
+
+
+MODEL_LIBRARY = load_model_library()
+MODEL_ORDER = list(MODEL_LIBRARY)
+MODEL_OPTION_LABELS = [f'{m["brand"]} · {m["short_name"]}｜{m["category"]}'
+                       for m in MODEL_LIBRARY.values()]
+CUSTOM_MODEL_LABEL = "未收录 / 自定义机型"
+
+
+def model_label(m):
+    return f'{m["brand"]} · {m["short_name"]}｜{m["category"]}'
+
+
+def model_id_from_label(label):
+    for mid, m in MODEL_LIBRARY.items():
+        if model_label(m) == label:
+            return mid
+    return None
+
+
+def library_baseline(model_id, version_name=None):
+    """取某机型某电池版本的官方基线；返回可直接写进档案的 specs。"""
+    m = MODEL_LIBRARY.get(model_id)
+    if not m:
+        return None
+    versions = m.get("battery_versions") or []
+    v = next((x for x in versions if x.get("name") == version_name),
+             versions[0] if versions else {})
+    return dict(
+        model_id=m["id"], brand=m.get("brand", ""), model_name=m["name"],
+        category=m.get("category", ""), weight_g=int(m.get("weight_g", 0) or 0),
+        weight_note=m.get("weight_note", ""), max_wind_ms=float(m.get("max_wind_ms", 10)),
+        max_speed_ms=float(m.get("max_speed_ms", 16)), cruise_ms=float(m.get("cruise_ms", 6)),
+        battery_version=v.get("name", "标准电池"),
+        battery_mah=int(v.get("battery_mah", 0) or 0),
+        battery_wh=(float(v["battery_wh"]) if v.get("battery_wh") is not None else None),
+        flight_min=int(v.get("flight_min", m.get("max_flight_min", 30)) or 30),
+        hover_min=int(v.get("hover_min", m.get("hover_min", 25)) or 25),
+        takeoff_altitude_m=int(v.get("takeoff_altitude_m", 5000) or 5000),
+        sensor=m.get("sensor", ""), eu_class=m.get("eu_class", ""),
+        source_name=m.get("source_name", ""), source_url=m.get("source_url", ""),
+        verified_at=m.get("verified_at", ""), note=m.get("note", ""),
+        is_custom=False, customized=False,
+    )
+
+
+def generic_spec(model_name, **kw):
+    """未收录机型：参数全部由用户填写，不借用别的机型官方值。"""
+    d = dict(
+        model_id="custom", brand=kw.get("brand", "自定义"), model_name=model_name or "自定义机型",
+        category=kw.get("category", "自定义"), weight_g=int(kw.get("weight_g", 0) or 0),
+        weight_note="", max_wind_ms=float(kw.get("max_wind_ms", 10) or 10),
+        max_speed_ms=float(kw.get("max_speed_ms", 16) or 16),
+        cruise_ms=float(kw.get("cruise_ms", 8) or 8),
+        battery_version=kw.get("battery_version", "自定义电池"),
+        battery_mah=int(kw.get("battery_mah", 5000) or 5000),
+        battery_wh=(float(kw["battery_wh"]) if kw.get("battery_wh") not in (None, "") else None),
+        flight_min=int(kw.get("flight_min", 34) or 34),
+        hover_min=int(kw.get("hover_min", 30) or 30),
+        takeoff_altitude_m=int(kw.get("takeoff_altitude_m", 5000) or 5000),
+        sensor=kw.get("sensor", ""), eu_class=kw.get("eu_class", ""),
+        source_name=kw.get("source_name", "用户自定义参数"), source_url=kw.get("source_url", ""),
+        verified_at=kw.get("verified_at", date.today().isoformat()), note=kw.get("note", ""),
+        is_custom=True, customized=True,
+    )
+    return d
+
+
+def spec_of(p):
+    return ensure_profile_spec(p)
+
+
+def ensure_profile_spec(p):
+    """旧档案没有 specs 时，自动推断：能匹配官方机型就用官方基线，否则转成自定义参数。"""
+    meta = p.setdefault("meta", {})
+    spec = meta.get("specs")
+    if not isinstance(spec, dict) or not spec.get("model_id"):
+        label = str(p.get("model", "") or "")
+        matched = next((m for m in MODEL_LIBRARY.values()
+                        if m["name"] in label or m["short_name"] in label), None)
+        if matched:
+            spec = library_baseline(matched["id"], meta.get("battery_version"))
+        else:
+            spec = generic_spec(label or "自定义机型", battery_mah=p.get("capacity", 5000),
+                                battery_wh=None, flight_min=p.get("endurance", 34),
+                                hover_min=p.get("endurance", 34), cruise_ms=p.get("cruise", 12),
+                                max_wind_ms=10.0)
+        meta["specs"] = spec
+    # 补齐缺省字段，兼容从旧版本升级上来的档案。
+    for k, v in dict(brand="", category="", weight_g=0, weight_note="", max_wind_ms=10.0,
+                     max_speed_ms=16.0, cruise_ms=8.0, battery_version="标准电池",
+                     battery_mah=5000, flight_min=34, hover_min=30, takeoff_altitude_m=5000,
+                     sensor="", eu_class="", source_name="", source_url="", verified_at="",
+                     note="", is_custom=False, customized=False).items():
+        spec.setdefault(k, v)
+    meta["battery_version"] = spec.get("battery_version", "标准电池")
+    p["model"] = spec.get("model_name") or p.get("model", "自定义机型")
+    p["capacity"] = int(spec.get("battery_mah") or p.get("capacity", 5000))
+    p["endurance"] = int(spec.get("flight_min") or p.get("endurance", 34))
+    p["cruise"] = float(spec.get("cruise_ms") or p.get("cruise", 12))
+    return spec
+
+
+def apply_spec(p, spec):
+    """把机型参数写入档案并同步旧的三个镜像字段，其他页面无需各算一套。"""
+    p.setdefault("meta", {})["specs"] = spec
+    p["meta"]["battery_version"] = spec.get("battery_version", "标准电池")
+    p["model"] = spec.get("model_name", p.get("model", "自定义机型"))
+    p["capacity"] = int(spec.get("battery_mah", p.get("capacity", 5000)) or 5000)
+    p["endurance"] = int(spec.get("flight_min", p.get("endurance", 34)) or 34)
+    p["cruise"] = float(spec.get("cruise_ms", p.get("cruise", 12)) or 12)
+    return spec
+
+
+def official_reference_for(spec):
+    """当前档案对应的官方基线；用户改过参数也保留基线用于对照。"""
+    mid = spec.get("model_id")
+    if not mid or mid == "custom":
+        return None
+    return library_baseline(mid, spec.get("battery_version"))
+
+
+def spec_deviation(spec, key, base=None):
+    b = base or official_reference_for(spec)
+    if not b:
+        return None
+    try:
+        return float(spec.get(key, 0)) - float(b.get(key, 0))
+    except Exception:
+        return None
+
+
+def model_baseline_rows(spec):
+    """给机型档案页与状态页复用的一组官方/当前对照。"""
+    base = official_reference_for(spec)
+    if not base:
+        return []
+    rows = []
+    for label, key, unit, digits in [
+        ("续航", "flight_min", "min", 0), ("抗风", "max_wind_ms", "m/s", 1),
+        ("电池", "battery_mah", "mAh", 0), ("巡航", "cruise_ms", "m/s", 1),
+    ]:
+        cur, off = spec.get(key), base.get(key)
+        if cur is None or off is None:
+            continue
+        try:
+            delta = float(cur) - float(off)
+        except Exception:
+            delta = 0
+        rows.append(dict(label=label, current=cur, official=off, unit=unit,
+                         delta=delta, digits=digits))
+    return rows
+
+
+def spec_sheet_html(spec):
+    """四列参数条：一眼看清续航、抗风、电池、重量。"""
+    wh = spec.get("battery_wh")
+    cells = [
+        ("续航", f'{float(spec.get("flight_min", 0)):.0f} min',
+         f'悬停 {float(spec.get("hover_min", 0)):.0f} min'),
+        ("抗风", f'{float(spec.get("max_wind_ms", 0)):.1f} m/s',
+         "规划红线按 75% 预警"),
+        ("电池", f'{int(spec.get("battery_mah", 0))} mAh',
+         f'{float(wh):.1f} Wh' if wh not in (None, "") else "能量未标注"),
+        ("重量", f'{float(spec.get("weight_g", 0)):.0f} g' if spec.get("weight_g") else "未填写",
+         f'最大升限 {int(spec.get("takeoff_altitude_m", 0))} m'),
+    ]
+    inner = "".join(f'<div class="spec-cell"><span>{k}</span><b>{v}</b><em>{note}</em></div>'
+                    for k, v, note in cells)
+    return f'<div class="spec-grid">{inner}</div>'
+
+
+def spec_editable_fields(prefix, spec):
+    """机型参数的统一编辑区：单位、默认值、key 都固定，避免各页各自解释。"""
+    c1, c2, c3 = st.columns(3)
+    cap = c1.number_input("电池容量 mAh", 100, 30000,
+                          int(min(30000, max(100, int(spec.get("battery_mah", 5000) or 5000)))), 100,
+                          key=f"{prefix}_cap")
+    wh0 = spec.get("battery_wh")
+    wh = c2.number_input("电池能量 Wh（未知填 0）", 0.0, 200.0,
+                         float(wh0) if wh0 not in (None, "") else 0.0, 0.1,
+                         key=f"{prefix}_wh")
+    flight = c3.number_input("最长飞行时间 min", 3, 120,
+                             int(spec.get("flight_min", 30) or 30), 1,
+                             key=f"{prefix}_flight",
+                             help="按官方续航或自己实测的保守值；任务规划会直接用它。")
+    c4, c5, c6 = st.columns(3)
+    hover = c4.number_input("最长悬停 min", 3, 120,
+                            int(spec.get("hover_min", 25) or 25), 1,
+                            key=f"{prefix}_hover")
+    cruise = c5.number_input("规划巡航速度 m/s", 1.0, 30.0,
+                             float(spec.get("cruise_ms", 8) or 8), 0.5,
+                             key=f"{prefix}_cruise",
+                             help="用来算安全半径和任务时间；不要直接填运动挡最高速度。")
+    wind = c6.number_input("最大抗风 m/s", 2.0, 20.0,
+                           float(spec.get("max_wind_ms", 10) or 10), 0.1,
+                           key=f"{prefix}_wind",
+                           help="取自官方参数或你自己的安全上限；起飞评估会按它判红线。")
+    c7, c8, c9 = st.columns(3)
+    vmax = c7.number_input("最高水平速度 m/s", 3.0, 40.0,
+                           float(spec.get("max_speed_ms", 16) or 16), 0.5,
+                           key=f"{prefix}_vmax")
+    weight = c8.number_input("起飞重量 g", 0, 10000,
+                             int(spec.get("weight_g", 0) or 0), 5,
+                             key=f"{prefix}_weight")
+    alt = c9.number_input("最大起飞海拔 m", 0, 9000,
+                          int(spec.get("takeoff_altitude_m", 5000) or 5000), 100,
+                          key=f"{prefix}_alt")
+    return dict(battery_mah=int(cap), battery_wh=(float(wh) if wh > 0 else None),
+                flight_min=int(flight), hover_min=int(hover), cruise_ms=float(cruise),
+                max_wind_ms=float(wind), max_speed_ms=float(vmax),
+                weight_g=int(weight), takeoff_altitude_m=int(alt))
+
+
+def spec_changed_from_official(spec, base):
+    """改过官方数值就把参数标记为用户修正值，来源仍然可追溯。"""
+    if not base:
+        return False
+    for key, tol in [("battery_mah", 1), ("battery_wh", 0.05), ("flight_min", 1),
+                     ("hover_min", 1), ("cruise_ms", 0.05), ("max_wind_ms", 0.05),
+                     ("max_speed_ms", 0.05), ("weight_g", 1), ("takeoff_altitude_m", 1)]:
+        a, b = spec.get(key), base.get(key)
+        if a is None and b is None:
+            continue
+        try:
+            if abs(float(a or 0) - float(b or 0)) > tol:
+                return True
+        except Exception:
+            return True
+    return False
+
+
+def pick_add_model(label):
+    """机型库卡片上的“用这个型号”按钮：下次 rerun 时预选添加表单。"""
+    st.session_state["add_model_choice"] = label
+
+
+def model_insights(p):
+    """按当前机型给出可解释的专属结论，而不是泛泛的通用建议。"""
+    s = spec_of(p)
+    base = official_reference_for(s)
+    out = []
+    w = float(s.get("max_wind_ms", 10) or 10)
+    w75 = w * 0.75
+    out.append(("抗风边界", f"{w:.1f} m/s",
+                f"超过 {w:.1f} m/s 按极限风险；超过 {w75:.1f} m/s 就应缩短任务并降低高度。"))
+    if base:
+        d = float(s.get("flight_min", 0) or 0) - float(base.get("flight_min", 0) or 0)
+        if abs(d) >= 1:
+            out.append(("续航基线", f"{float(s.get('flight_min', 0)):.0f} min",
+                        f"比官方 {float(base.get('flight_min', 0)):.0f} min {'高' if d > 0 else '低'} {abs(d):.0f} min；规划按档案值算。"))
+        else:
+            out.append(("续航基线", f"{float(s.get('flight_min', 0)):.0f} min", "与官方续航一致。"))
+    else:
+        out.append(("续航基线", f"{float(s.get('flight_min', 0)):.0f} min", "自定义机型参数，建议以实测为准并留 20% 余量。"))
+    weight = float(s.get("weight_g", 0) or 0)
+    if weight:
+        if weight <= 250:
+            if "长续航" in str(s.get("weight_note", "")):
+                out.append(("重量与合规", f"{weight:.0f} g", "标准电池口径在 250 g 以内；换长续航电池后超过 249 g，按实际起飞重量复核登记与空域。"))
+            else:
+                out.append(("重量与合规", f"{weight:.0f} g", "250 g 以内属于微型无人机；实名登记仍需完成，适飞空域更宽。"))
+        else:
+            out.append(("重量与合规", f"{weight:.0f} g", "超过 250 g，按轻型无人机管理；飞行高度与空域限制更严。"))
+    radius = float(s.get("flight_min", 0) or 0) * 0.8 * float(s.get("cruise_ms", 0) or 0) * 0.55 / 60
+    out.append(("单电安全半径", f"{radius:.1f} km", "按官方/档案续航的 80%、留 45% 返航余量、当前巡航速度估算。"))
+    return out
+
+
+def ml_energy_type(p):
+    """历史能耗模型只认识三分类；具体机型仍由档案参数进入计算。"""
+    return "多旋翼"
+
+
+def ml_risk_class(p):
+    """风险模型按消费/行业/工业三档训练，映射时优先看机型定位，不拿具体名称硬喂。"""
+    cat = str(spec_of(p).get("category", ""))
+    if cat in ("旗舰航拍", "行业作业"):
+        return "行业级"
+    if cat == "工业级":
+        return "工业级"
+    return "消费级"
+
+
+def wind_limit_info(p):
+    """抗风上限直接读当前机型档案；官方值与用户修正值都保留来源说明。"""
+    s = spec_of(p)
+    cap = float(s.get("max_wind_ms", 10) or 10)
+    if s.get("is_custom"):
+        return cap, "自定义机型参数"
+    if s.get("customized"):
+        return cap, f'{s.get("model_name", "机型")} 自定义修正值（官方基线 {float((official_reference_for(s) or {}).get("max_wind_ms", cap)):.1f} m/s）'
+    return cap, f'{s.get("model_name", "机型")} · {s.get("battery_version", "标准电池")} 官方参数'
+
+
+def model_options(current):
+    """兼容旧调用：返回机型选择标签，未知值保留在末尾。"""
+    opts = list(MODEL_OPTION_LABELS)
+    if current and current not in [m["name"] for m in MODEL_LIBRARY.values()]:
+        opts.append(str(current))
+    return opts
+
+
 # ---------------- 档案 ----------------
-BASE_PROFILE = dict(model="多旋翼", capacity=5000, endurance=34, cruise=12.0,
+BASE_PROFILE = dict(model="DJI Mini 4 Pro", capacity=2590, endurance=34, cruise=6.0,
                     buy_year=2024, cycles=87, hours=126, last_service=9)
 DEFAULT_BATTERIES = [
     dict(no="A1", cycles=87, diff=0.03, look="正常"),
     dict(no="A2", cycles=142, diff=0.06, look="正常"),
     dict(no="B1", cycles=233, diff=0.12, look="轻微鼓包"),
 ]
-MODELS = ["多旋翼", "固定翼", "直升机"]
-
-
-def model_options(current):
-    """兼容旧档案里直接写具体机型名的情况，避免 selectbox index 崩掉。"""
-    return MODELS if current in MODELS else [current] + MODELS
-
-
-WIND_LIMIT_OFFICIAL = {"DJI Mavic 3": 12.0, "DJI Mini 4 Pro": 10.7, "DJI Mini 3": 10.7}
-
-
-def wind_limit_info(p):
-    """机型抗风上限与口径：能匹配到官方机型就用官方值，否则用通用保守值。"""
-    m = str(p.get("model", ""))
-    for key, val in WIND_LIMIT_OFFICIAL.items():
-        if key in m:
-            return val, f"{key} DJI 官方参数"
-    return 10.0, "通用多旋翼 10.0 m/s 保守规划值；具体机型可在「我的档案」改成官方型号"
-
 
 
 def make_profile(name, **kw):
@@ -667,11 +1067,17 @@ def make_profile(name, **kw):
     d["name"] = name
     d["note"] = kw.get("note", "")
     d["batteries"] = ([dict(b) for b in kw["batteries"]] if kw.get("batteries")
-                      else [dict(no="A1", cycles=int(d["cycles"]), diff=0.03, look="正常")])
+                      else [dict(no="A1", cycles=int(kw.get("cycles", d["cycles"])) if kw.get("cycles") is not None else int(d["cycles"]),
+                                 diff=0.03, look="正常")])
     d["last_preflight"] = None
     d["checks"] = list(kw.get("checks") or [])
     d["custom"] = list(kw.get("custom") or [])
     d["meta"] = dict(kw.get("meta") or {})
+    spec = kw.get("specs")
+    if isinstance(spec, dict):
+        d["meta"]["specs"] = dict(spec)
+        d["meta"]["battery_version"] = spec.get("battery_version", "标准电池")
+    ensure_profile_spec(d)
     return d
 
 
@@ -711,6 +1117,7 @@ if "profiles" not in st.session_state:
 for _p in st.session_state.profiles.values():
     if _p.get("batteries"):
         _p["cycles"] = fleet_cycles(_p)
+    ensure_profile_spec(_p)
 if "active" not in st.session_state or st.session_state.active not in st.session_state.profiles:
     st.session_state.active = list(st.session_state.profiles)[0]
 st.session_state.profile = st.session_state.profiles[st.session_state.active]
@@ -754,12 +1161,13 @@ PAGE_ITEMS = [
 ]
 PAGE_BY_KEY = {k: name for k, name, _ in PAGE_ITEMS}
 PAGE_BY_NAME = {name: k for k, name, _ in PAGE_ITEMS}
+EXTRA_PAGES = {"aircraft": "无人机档案"}
 
 raw_key = st.query_params.get("p", "status")
 if isinstance(raw_key, list):
     raw_key = raw_key[0] if raw_key else "status"
-page_key = raw_key if raw_key in PAGE_BY_KEY else "status"
-page = PAGE_BY_KEY[page_key]
+page_key = raw_key if raw_key in PAGE_BY_KEY or raw_key in EXTRA_PAGES else "status"
+page = PAGE_BY_KEY.get(page_key) or EXTRA_PAGES.get(page_key, "飞机状态")
 
 prof_param = st.query_params.get("profile")
 # URL 里的 profile 只在“第一次带到这个档案”时生效。
@@ -820,13 +1228,19 @@ with st.sidebar:
         bat_left = max(0, 100 - p["cycles"] / 400 * 100)
         last = p.get("last_preflight")
         last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
+        _spec = spec_of(p)
         st.markdown(
             f'<div class="side-prof"><div class="nm">{p["name"]}</div>'
-            f'<div class="mt">{p["model"]} · {p["endurance"]} min · 平均 {p["cycles"]} 循环</div>'
+            f'<div class="mt">{p["model"]} · {_spec.get("battery_version", "标准电池")}</div>'
+            f'<div class="mt">{p["endurance"]} min · 平均 {p["cycles"]} 循环 · 抗风 {float(_spec.get("max_wind_ms", 10)):.1f} m/s</div>'
             f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
             f'<div class="mt">{last_txt}</div></div>'
-            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.4</div>',
+            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.5</div>',
             unsafe_allow_html=True)
+        if st.button("＋ 添加无人机", key=f"add_drone_{st.session_state.active}",
+                     width="stretch", help="从主流机型库选择，或自定义参数新建一架"):
+            st.query_params.update({"p": "aircraft", "profile": p["name"]})
+            st.rerun()
     else:
         st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 10 个功能入口。</div>',
                     unsafe_allow_html=True)
@@ -838,6 +1252,17 @@ if not st.session_state.profile.get("meta", {}).get("onboarded"):
     hero("00", "SETUP", "建立飞机档案",
          "后面所有判断都按这架飞机算。只要填一次，之后在「我的档案」里随时能改。",
          ["一次填完", "可跳过", "随时修改"])
+    on_model_label = st.selectbox(
+        "你的无人机型号（可直接输入搜索）",
+        MODEL_OPTION_LABELS + [CUSTOM_MODEL_LABEL],
+        index=MODEL_OPTION_LABELS.index(model_label(MODEL_LIBRARY["dji-mini-4-pro"]))
+        if "dji-mini-4-pro" in MODEL_LIBRARY else 0,
+        help="首批收录 8 款主流消费级机型；未收录就选最下方自定义，建档后再补参数。")
+    _on_mid = model_id_from_label(on_model_label)
+    on_custom_name = ""
+    if not _on_mid:
+        on_custom_name = st.text_input("自定义机型名称", placeholder="如：自组 5 寸穿越机 / Autel EVO Lite+")
+    st.caption("后续可在「无人机档案」切换电池版本、修正参数或补自定义数据。")
     with st.form("onboard_form"):
         o1, o2 = st.columns(2)
         scene = o1.selectbox("主要拿它做什么", ["航拍创作", "巡检/作业", "测绘", "学习练习", "其他"])
@@ -858,6 +1283,15 @@ if not st.session_state.profile.get("meta", {}).get("onboarded"):
                         insurance_expire=ins.isoformat() if has_ins else "",
                         onboarded=True)
             st.session_state.profile["meta"] = meta
+            if _on_mid:
+                apply_spec(st.session_state.profile, library_baseline(_on_mid))
+            else:
+                apply_spec(st.session_state.profile, generic_spec(
+                    on_custom_name.strip() or "自定义机型",
+                    battery_mah=st.session_state.profile.get("capacity", 5000),
+                    flight_min=st.session_state.profile.get("endurance", 34),
+                    cruise_ms=st.session_state.profile.get("cruise", 12),
+                    max_wind_ms=10.0))
             extra = TASK_EXTRAS.get(scene, [])
             st.session_state.profile["checks"] = list(dict.fromkeys([i for g in CHECK_LIB.values() for i in g[:3]] + extra))
             st.session_state.profile["custom"] = list(dict.fromkeys(extra))
@@ -871,12 +1305,17 @@ if not st.session_state.profile.get("meta", {}).get("onboarded"):
         st.rerun()
     st.stop()
 
+_flash = st.session_state.pop("_flash", None)
+if _flash:
+    st.toast(_flash, icon="✅")
+
 if page == "飞机状态":
     hero("01", "DEVICE STATUS", "飞机状态",
          "综合健康分、电池剩余寿命、上次评估和下一步动作，全部按当前档案实时计算。",
          ["健康分", "剩余寿命", "下一步"])
 
     p = st.session_state.profile
+    model_profile_block(p)
     _bats = p.get("batteries") or []
     health_battery = (round(sum(battery_score(b) for b in _bats) / len(_bats))
                       if _bats else max(0, min(100, 100 - p["cycles"] / 400 * 100)))
@@ -924,6 +1363,13 @@ if page == "飞机状态":
         ("03 / LAST CHECK", "上次评估", f'{p["last_preflight"]["time"]} · {p["last_preflight"]["level"]}' if p.get("last_preflight") else "还没做过，出门前先跑一次。", "bg-radar", "?p=takeoff"),
     ])
 
+    section("机型专属读数")
+    _mcols = st.columns(2)
+    for _i, (_t, _v, _b) in enumerate(model_insights(p)):
+        with _mcols[_i % 2]:
+            card(_t, f"{_v} · {_b}")
+    st.caption("这些读数直接来自当前机型档案；改机型或改参数后，起飞、任务和电池页会一起变化。")
+
     if p.get("last_preflight"):
         lp = p["last_preflight"]
         kind = {"低风险": "safe", "中风险": "warn", "高风险": "warn", "极高风险": "stop",
@@ -955,25 +1401,14 @@ if page == "飞机状态":
             "- **安全单程**：按当前电量与负载算出、并预留 45% 返航余量后，能飞出的单程距离。")
 
     with st.expander("修改设备信息"):
-        with st.form("profile_form"):
-            f1, f2, f3 = st.columns(3)
-            _mo = model_options(p["model"])
-            model = f1.selectbox("机型", _mo, index=_mo.index(p["model"]))
-            capacity = f2.number_input("电池容量 mAh", 1000, 30000, max(1000, min(30000, int(p["capacity"]))), 500)
-            endurance = f3.number_input("官方续航 min", 5, 90, p["endurance"])
-            f4, f5, f6 = st.columns(3)
-            cruise = f4.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
-            buy_year = f5.number_input("购入年份", 2015, 2026, p["buy_year"])
-            cycles = f6.number_input("平均循环（电池台账自动同步）", 0, 500, p["cycles"], disabled=True)
-            f7, f8, _ = st.columns(3)
-            hours = f7.number_input("累计飞行小时", 0, 2000, p["hours"])
-            last_service = f8.number_input("上次保养月份", 1, 12, p["last_service"])
-            if st.form_submit_button("保存", width="stretch"):
-                p.update(model=model, capacity=int(capacity), endurance=int(endurance),
-                         cruise=float(cruise), buy_year=int(buy_year), cycles=int(cycles),
-                         hours=int(hours), last_service=int(last_service))
-                sync_profile(p)
-                st.rerun()
+        _s = spec_of(p)
+        _b = official_reference_for(_s)
+        st.markdown(
+            f'当前机型 **{p["model"]}** · {_s.get("battery_version", "标准电池")}｜'
+            f'续航 {p["endurance"]} min｜抗风 {float(_s.get("max_wind_ms", 10)):.1f} m/s｜'
+            f'电池 {p["capacity"]} mAh。')
+        st.caption("机型、电池版本和全部参数统一在「无人机档案」里改；这里不再重复一套表单，避免两处数值不一致。")
+        st.link_button("打开无人机档案 →", f'?p=aircraft&profile={quote(p["name"])}', width="stretch")
 
 # ================= 2. 能不能飞 =================
 elif page == "起飞决策":
@@ -1151,7 +1586,7 @@ elif page == "起飞决策":
     def intensity(load_kg, wind_ms, temp=20.0):
         return float(pipe.predict(pd.DataFrame([{
             "载重_kg": load_kg, "风速_m_s": wind_ms, "气温_℃": temp,
-            "机型": p["model"], "天气": "晴"}])).mean())
+            "机型": ml_energy_type(p), "天气": "晴"}])).mean())
 
     base_i = intensity(5.0, 3.0)
     cur_i = intensity(load, wind)
@@ -1164,7 +1599,7 @@ elif page == "起飞决策":
     risk_row = pd.DataFrame([{
         "飞行时长_min": dur, "飞行高度_m": height, "飞行速度_m_s": p["cruise"],
         "剩余电量_pct": battery, "风速_m_s": wind, "能见度_km": vis,
-        "时段": period, "无人机型号": p["model"], "任务类型": mission,
+        "时段": period, "无人机型号": ml_risk_class(p), "任务类型": mission,
         "空域类型": airspace}])
     proba = risk_clf.predict_proba(risk_row)[0]
     classes = list(risk_clf.classes_)
@@ -1277,11 +1712,22 @@ elif page == "起飞决策":
         card("八类管制区域", "机场周边、军事禁区、核设施、加油站与危化品仓储、港口与铁路电气化线路、射电天文台、重要文物等上方空域，未经批准不得飞行。")
 
     with st.expander("数据依据与公开来源"):
+        _spec_ds = spec_of(p)
+        _base_ds = official_reference_for(_spec_ds)
+        if _base_ds:
+            _perf = (f"当前档案匹配 **{_base_ds['model_name']} · {_base_ds['battery_version']}**："
+                     f"官方最长飞行 {_base_ds['flight_min']} min、最大抗风 {_base_ds['max_wind_ms']:.1f} m/s、"
+                     f"电池 {_base_ds['battery_mah']} mAh"
+                     + (f" / {_base_ds['battery_wh']:.1f} Wh" if _base_ds.get("battery_wh") else "")
+                     + f"、重量 {_base_ds['weight_g']} g。来源：[{_base_ds['source_name']}]({_base_ds['source_url']})。"
+                     + (" 当前档案对参数做过自定义修正，页面按修正值计算。"
+                        if _spec_ds.get("customized") else ""))
+        else:
+            _perf = (f"当前档案为 **自定义机型**：最长飞行 {p['endurance']} min、最大抗风 "
+                     f"{float(_spec_ds.get('max_wind_ms', 10)):.1f} m/s、电池 {p['capacity']} mAh，"
+                     "均来自用户填写，建议以实测为准并保留更大返航余量。")
         st.markdown(
-            "- **飞行性能**：DJI Mavic 3 官方参数为最长飞行 46 min、最大抗风 12 m/s、5000 mAh / 77 Wh；"
-            "DJI Mini 4 Pro 为 34 min、最大抗风 10.7 m/s。本页按档案机型匹配抗风上限，官方续航取自档案。"
-            "来源：[DJI Mavic 3 技术参数](https://www.dji.com/cn/mobile/support/product/mavic-3)、"
-            "[DJI Mini 4 Pro 技术参数](https://www.dji.com/cn/support/product/mini-4-pro)。\n"
+            f"- **飞行性能**：{_perf}\n"
             "- **电池保养与更换**：DJI 官方保养手册建议每 100 次循环或 6 个月做一次标准充放电，"
             "电芯压差小于 0.1 V；循环超过 400 次时稳定性受影响，务必更换。本页电池健康分与 400 次红线按此口径。"
             "来源：[DJI 保养手册（PDF）](https://dl.djicdn.com/downloads/DJI_Dock_3/MTM/20251211/DJI_Dock_3_Matrice_4D_Maintenance_Manual_v1.2_zh-cn.pdf)。\n"
@@ -1294,7 +1740,7 @@ elif page == "起飞决策":
             "[MH/T 1069—2018（PDF）](http://www.caac.gov.cn/big5/www.caac.gov.cn/PHONE/XXGK_17/XXGK/BZGF/HYBZ/201904/P020240719361941543191.pdf)。")
 
     brief = f"""无人机飞行前简报
-机型：{p['model']}｜电池循环 {p['cycles']} 次｜累计 {p['hours']} h
+机型：{p['model']} · {spec_of(p).get('battery_version', '标准电池')}｜标称续航 {p['endurance']} min｜抗风 {float(spec_of(p).get('max_wind_ms', 10)):.1f} m/s｜电池循环 {p['cycles']} 次｜累计 {p['hours']} h
 任务：{mission}｜空域：{airspace}｜时段：{period}
 计划：{dur} min / {height} m / 挂载 {load} kg
 条件：风速 {wind} m/s｜能见度 {vis} km｜电量 {battery}%
@@ -1328,7 +1774,10 @@ elif page == "任务规划":
         front = c.slider("前向重叠 %", 50, 90, 75)
         side = d.slider("侧向重叠 %", 50, 90, 65)
         speed = st.slider("作业速度 m/s", 3.0, 20.0, 8.0, 0.5)
-        st.caption(f"当前机型 {p['model']}，留 20% 返航余量后单电可用约 {p['endurance'] * 0.8:.0f} 分钟")
+        _spec_m = spec_of(p)
+        st.caption(f"当前机型 {p['model']} · {_spec_m.get('battery_version', '标准电池')}："
+                   f"单电续航 {p['endurance']} min、规划巡航 {p['cruise']:.1f} m/s、抗风 {float(_spec_m.get('max_wind_ms', 10)):.1f} m/s。"
+                   f"留 20% 返航余量后单电可用约 {p['endurance'] * 0.8:.0f} 分钟。")
 
     sw, iw, ih, focal = CAMS[cam]
     gsd_m = alt * sw / (focal * iw)
@@ -1359,7 +1808,15 @@ elif page == "任务规划":
         m3.metric("航线总长", f"{route_m / 1000:.1f} km")
         m4.metric("照片占用", f"{data_gb:.1f} GB", "按 6 MB/张估算")
 
-        if gsd_cm > 3:
+        _vmax = float(spec_of(p).get("max_speed_ms", 16) or 16)
+        _cruise_plan = float(p.get("cruise", 8) or 8)
+        if speed > _vmax:
+            verdict("stop", "SPEED LIMIT", f"作业速度 {speed:.1f} m/s 超过机型最高水平速度",
+                    f"这台机型的最高水平速度为 {_vmax:.1f} m/s，而且那通常是运动挡/手动挡峰值，不适合测绘航线。把速度降到 {_cruise_plan:.1f} m/s 附近。")
+        elif speed > max(_cruise_plan * 1.8, 12):
+            verdict("warn", "CRUISE TOO FAST", "作业速度明显高于规划巡航",
+                    f"当前机型规划巡航为 {_cruise_plan:.1f} m/s，按 {speed:.1f} m/s 飞会让续航估算偏乐观；建议先按规划巡航跑一段验证。")
+        elif gsd_cm > 3:
             verdict("warn", "精度偏粗", "每像素超过 3 cm", "正射拼接够用，但看清线缆、裂缝这类细节不够。降到 70 m 左右可到 2 cm/px 级。")
         elif batteries > 3:
             verdict("warn", "要换电", f"约需 {batteries} 块电池", "建议按航线分段作业，每段结束回场换电，别等降到 20% 再返航。")
@@ -1587,6 +2044,13 @@ elif page == "电池台账":
     if not p.get("batteries"):
         p["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
 
+    _spec_b = spec_of(p)
+    _wh_b = _spec_b.get("battery_wh")
+    st.caption(f"机型：{p['model']} · {_spec_b.get('battery_version', '标准电池')}｜"
+               f"单块电池 {p['capacity']} mAh"
+               + (f" / {float(_wh_b):.1f} Wh" if _wh_b not in (None, "") else "")
+               + f"｜标称续航 {p['endurance']} min。台账里的循环和压差按这块电池的实际使用记录，不按机型猜。")
+
     dfb = pd.DataFrame(p["batteries"])
     dfb["健康分"] = dfb.apply(battery_score, axis=1)
     dfb["状态"] = dfb.apply(
@@ -1769,6 +2233,279 @@ elif page == "保养计划":
                        "保养清单\n" + "\n".join(f"- {r['保养项']}（周期 {r['周期']}，{r['下次']}）" for r in rows),
                        file_name="保养清单.txt", width="stretch")
 
+# ================= 11. 无人机档案 / 机型库 =================
+elif page == "无人机档案":
+    hero("11", "AIRCRAFT PROFILE", "无人机档案",
+         "先选对你实际在飞的机型：续航、抗风、电池与安全半径都按它算；官方值可修正，未收录机型也能自己填。",
+         ["8 款官方参数", "自动带出", "可修正", "按机型算"])
+
+    p = st.session_state.profile
+    spec = spec_of(p)
+    base = official_reference_for(spec)
+    model_profile_block(p, link=False)
+    _n_models = len(MODEL_LIBRARY)
+    _official_checked = max((m.get("verified_at", "") for m in MODEL_LIBRARY.values()), default="")
+
+    tab_add, tab_edit, tab_lib = st.tabs(["添加无人机", "编辑当前机型", "机型参数库"])
+
+    # ---------- 添加 ----------
+    with tab_add:
+        section("第 1 步 · 选择机型")
+        st.caption("下拉框支持直接输入机型名搜索。收录机型会自动带出官方参数；没找到就选最下方自定义。")
+        _default_label = (model_label(MODEL_LIBRARY[spec["model_id"]])
+                          if spec.get("model_id") in MODEL_LIBRARY else
+                          (MODEL_OPTION_LABELS[0] if MODEL_OPTION_LABELS else CUSTOM_MODEL_LABEL))
+        _add_choice = st.selectbox("无人机型号", MODEL_OPTION_LABELS + [CUSTOM_MODEL_LABEL],
+                                   index=(MODEL_OPTION_LABELS + [CUSTOM_MODEL_LABEL]).index(_default_label),
+                                   key="add_model_choice")
+        _add_mid = model_id_from_label(_add_choice)
+        _add_base = None
+        _add_version = "自定义电池"
+        if _add_mid:
+            _m = MODEL_LIBRARY[_add_mid]
+            _versions = _m.get("battery_versions") or []
+            _vnames = [v.get("name", "标准电池") for v in _versions]
+            if len(_vnames) > 1:
+                _add_version = st.selectbox("电池版本", _vnames, key=f"add_ver_{_add_mid}")
+            elif _vnames:
+                _add_version = _vnames[0]
+            else:
+                _add_version = "标准电池"
+            _add_base = library_baseline(_add_mid, _add_version)
+            st.markdown(spec_sheet_html(_add_base), unsafe_allow_html=True)
+            _src = _add_base.get("source_url", "")
+            st.markdown(
+                f'<div class="spec-src"><span class="official-line">官方参数 · {escape(str(_add_base.get("verified_at", "")))} 核对</span>'
+                f'<a href="{escape(_src)}" target="_blank">官方来源：{escape(str(_add_base.get("source_name", "厂商技术参数")))} ↗</a></div>',
+                unsafe_allow_html=True)
+            st.caption(_add_base.get("note", ""))
+        else:
+            st.info("未收录机型：下面直接填你手里的实测参数。没有官方值也能建档，只是建议先按保守值规划。")
+            _add_base = generic_spec("", battery_mah=5000, battery_wh=None, flight_min=34,
+                                     hover_min=30, cruise_ms=8, max_wind_ms=10, max_speed_ms=16,
+                                     weight_g=0, takeoff_altitude_m=5000)
+            _add_version = "自定义电池"
+
+        section("第 2 步 · 建一架无人机档案")
+        _name_default = next_profile_name((MODEL_LIBRARY[_add_mid]["short_name"] if _add_mid else "我的无人机"))
+        _slug = _add_mid or "custom"
+        _slug += "_" + "".join(ch for ch in str(_add_version) if ch.isalnum())
+        with st.form("create_drone_form"):
+            n1, n2 = st.columns([1.1, 1.4])
+            new_name = n1.text_input("档案名称", _name_default,
+                                     help="同一架飞机的所有记录都用这个档案名，不同飞机请分开建。")
+            new_note = n2.text_input("备注", "如：航拍主力 / 备用机 / 已换长续航电池")
+            if not _add_mid:
+                x1, x2, x3 = st.columns(3)
+                custom_model = x1.text_input("机型名称", placeholder="如：Autel EVO Lite+ / 自组 5 寸")
+                custom_brand = x2.text_input("品牌", value="自定义")
+                custom_cat = x3.selectbox("类型", ["消费级航拍", "FPV 穿越", "轻量跟拍", "行业作业", "自定义"])
+                x4, x5 = st.columns([1, 2])
+                custom_ver = x4.text_input("电池版本", value="自定义电池")
+                custom_source = x5.text_input("参数来源（可选）", placeholder="厂家页面 / 实测 / 说明书")
+            st.markdown('<div class="chk-hd">参数（官方值可直接改；改动只影响这架飞机）</div>',
+                        unsafe_allow_html=True)
+            vals = spec_editable_fields(f"new_{_slug}", _add_base)
+            st.markdown('<div class="chk-hd">使用信息</div>', unsafe_allow_html=True)
+            u1, u2, u3 = st.columns(3)
+            new_year = u1.number_input("购入年份", 2015, 2026, 2025)
+            new_hours = u2.number_input("累计飞行小时", 0, 2000, 0)
+            new_cycles = u3.number_input("首块电池循环", 0, 500, 0)
+            new_service = st.slider("上次保养月份", 1, 12, 9)
+            submitted = st.form_submit_button("创建并切换到这架无人机", width="stretch", type="primary")
+            if submitted:
+                nm = new_name.strip() or _name_default
+                if nm in st.session_state.profiles:
+                    st.error(f"已有名为「{nm}」的档案，换一个名字。")
+                else:
+                    new_spec = dict(_add_base)
+                    new_spec.update(vals)
+                    if _add_mid:
+                        new_spec.update(model_id=_add_mid, is_custom=False,
+                                        customized=spec_changed_from_official(
+                                            new_spec, library_baseline(_add_mid, _add_version)),
+                                        source_name=_add_base.get("source_name", ""),
+                                        source_url=_add_base.get("source_url", ""),
+                                        verified_at=_add_base.get("verified_at", ""),
+                                        note=_add_base.get("note", ""))
+                    else:
+                        new_spec.update(model_id="custom", brand=(custom_brand.strip() or "自定义"),
+                                        model_name=(custom_model.strip() or "自定义机型"),
+                                        category=custom_cat, battery_version=(custom_ver.strip() or "自定义电池"),
+                                        is_custom=True, customized=True,
+                                        source_name=(custom_source.strip() or "用户自定义参数"),
+                                        source_url="", verified_at=date.today().isoformat(),
+                                        note="自定义机型：建议先用保守参数，攒够实测数据后再修正。")
+                    fresh = make_profile(nm, note=new_note, specs=new_spec,
+                                         buy_year=int(new_year), hours=int(new_hours),
+                                         cycles=int(new_cycles), last_service=int(new_service))
+                    fresh.setdefault("meta", {})["onboarded"] = True
+                    st.session_state.profiles[nm] = fresh
+                    sync_profile(fresh)
+                    st.session_state.active = nm
+                    st.session_state["_flash"] = f"已添加「{nm}」，所有页面开始按该机型参数计算。"
+                    st.query_params.update({"p": "status", "profile": nm})
+                    st.session_state["_url_profile_applied"] = nm
+                    st.rerun()
+
+    # ---------- 编辑 ----------
+    with tab_edit:
+        section("当前这架无人机的参数")
+        st.caption(f'档案「{p["name"]}」· {p["model"]} · {spec.get("battery_version", "标准电池")}。'
+                   "改完会同步到起飞决策、任务规划、电池与使用分析。")
+        _edit_choices = ["保持当前参数"] + [x for x in MODEL_OPTION_LABELS
+                                          if not (spec.get("model_id") in MODEL_LIBRARY
+                                                  and x == model_label(MODEL_LIBRARY[spec["model_id"]]))]
+        _edit_choice = st.selectbox("换机型或继续改当前参数", _edit_choices + [CUSTOM_MODEL_LABEL],
+                                    key=f"edit_choice_{p['name']}")
+        _edit_mid, _edit_base = None, dict(spec)
+        if _edit_choice.startswith("保持当前参数"):
+            _edit_mid = spec.get("model_id") if spec.get("model_id") in MODEL_LIBRARY else None
+            _edit_base = dict(spec)
+        elif _edit_choice == CUSTOM_MODEL_LABEL:
+            _edit_base = generic_spec(spec.get("model_name", "自定义机型"), **{
+                k: spec.get(k) for k in ["battery_mah", "battery_wh", "flight_min", "hover_min",
+                                          "cruise_ms", "max_wind_ms", "max_speed_ms", "weight_g",
+                                          "takeoff_altitude_m"]})
+        else:
+            _edit_mid = model_id_from_label(_edit_choice)
+            _m = MODEL_LIBRARY.get(_edit_mid, {})
+            _vnames = [v.get("name", "标准电池") for v in (_m.get("battery_versions") or [])]
+            _edit_version = (_vnames[0] if _vnames else "标准电池")
+            if len(_vnames) > 1:
+                _edit_version = st.selectbox("电池版本", _vnames, key=f"edit_ver_{_edit_mid}")
+            _edit_base = library_baseline(_edit_mid, _edit_version)
+            st.markdown(spec_sheet_html(_edit_base), unsafe_allow_html=True)
+
+        _edit_slug = (_edit_mid or "keep") + "_" + "".join(
+            ch for ch in str(_edit_base.get("battery_version", "")) if ch.isalnum())
+        with st.form("edit_drone_form"):
+            e1, e2 = st.columns([1.1, 1.4])
+            ed_name = e1.text_input("档案名称", p["name"])
+            ed_note = e2.text_input("备注", p.get("note", ""))
+            if _edit_choice == CUSTOM_MODEL_LABEL:
+                y1, y2, y3 = st.columns(3)
+                ed_model_name = y1.text_input("机型名称", _edit_base.get("model_name", p["model"]))
+                ed_brand = y2.text_input("品牌", _edit_base.get("brand", "自定义"))
+                ed_cat = y3.selectbox("类型", ["消费级航拍", "FPV 穿越", "轻量跟拍", "行业作业", "自定义"],
+                                      index=["消费级航拍", "FPV 穿越", "轻量跟拍", "行业作业", "自定义"].index(
+                                          _edit_base.get("category", "自定义"))
+                                      if _edit_base.get("category", "自定义") in
+                                      ["消费级航拍", "FPV 穿越", "轻量跟拍", "行业作业", "自定义"] else 4)
+                z1, z2 = st.columns([1, 2])
+                ed_ver = z1.text_input("电池版本", _edit_base.get("battery_version", "自定义电池"))
+                ed_source = z2.text_input("参数来源（可选）", _edit_base.get("source_name", "用户自定义参数"))
+            st.markdown('<div class="chk-hd">参数</div>', unsafe_allow_html=True)
+            ev = spec_editable_fields(f"edit_{_edit_slug}_{p['name']}", _edit_base)
+            st.markdown('<div class="chk-hd">使用信息</div>', unsafe_allow_html=True)
+            q1, q2, q3 = st.columns(3)
+            ed_year = q1.number_input("购入年份", 2015, 2026, int(p["buy_year"]))
+            ed_hours = q2.number_input("累计飞行小时", 0, 2000, int(p["hours"]))
+            ed_cycles = q3.number_input("平均循环（台账自动同步）", 0, 500, int(p["cycles"]), disabled=True)
+            ed_service = st.slider("上次保养月份", 1, 12, int(p["last_service"]))
+            save_edit = st.form_submit_button("保存机型参数", width="stretch", type="primary")
+            if save_edit:
+                old = p["name"]
+                nm = ed_name.strip() or old
+                if nm != old and nm in st.session_state.profiles:
+                    st.error(f"已有名为「{nm}」的档案。")
+                else:
+                    new_spec = dict(_edit_base)
+                    new_spec.update(ev)
+                    if _edit_mid:
+                        new_spec.update(model_id=_edit_mid, is_custom=False,
+                                        customized=spec_changed_from_official(
+                                            new_spec, library_baseline(_edit_mid, _edit_base.get("battery_version"))),
+                                        source_name=_edit_base.get("source_name", ""),
+                                        source_url=_edit_base.get("source_url", ""),
+                                        verified_at=_edit_base.get("verified_at", ""),
+                                        note=_edit_base.get("note", ""))
+                    else:
+                        new_spec.update(model_id="custom", brand=(ed_brand.strip() or "自定义"),
+                                        model_name=(ed_model_name.strip() or "自定义机型"),
+                                        category=ed_cat, battery_version=(ed_ver.strip() or "自定义电池"),
+                                        is_custom=True, customized=True,
+                                        source_name=(ed_source.strip() or "用户自定义参数"),
+                                        source_url="", verified_at=date.today().isoformat(),
+                                        note="自定义机型：建议先用保守参数，攒够实测数据后再修正。")
+                    apply_spec(p, new_spec)
+                    p.update(name=nm, note=ed_note, buy_year=int(ed_year), hours=int(ed_hours),
+                             last_service=int(ed_service))
+                    if nm != old:
+                        DB.rename_profile(old, nm)
+                        st.session_state.profiles = {
+                            (nm if k == old else k): v for k, v in st.session_state.profiles.items()}
+                        st.session_state.active = nm
+                    sync_profile(p)
+                    st.session_state["_flash"] = f"已保存「{nm}」的机型参数。"
+                    st.query_params.update({"p": "aircraft", "profile": nm})
+                    st.session_state["_url_profile_applied"] = nm
+                    st.rerun()
+
+        if base:
+            st.caption("恢复官方参数只会改回当前机型的官方值，不会动电池台账和历史记录。")
+            if st.button("恢复官方参数", key=f"restore_{p['name']}", width="content"):
+                apply_spec(p, official_reference_for(spec))
+                sync_profile(p)
+                st.session_state["_flash"] = "已恢复官方参数。"
+                st.rerun()
+
+        section("官方基线与当前档案")
+        rows = model_baseline_rows(spec)
+        if rows:
+            for r in rows:
+                delta = r["delta"]
+                delta_txt = "一致" if abs(delta) < 0.01 else f'{delta:+.1f} {r["unit"]}'
+                st.markdown(f'- **{r["label"]}**：当前 {r["current"]} {r["unit"]}｜官方 {r["official"]} {r["unit"]}｜{delta_txt}')
+        else:
+            st.caption("自定义机型没有官方基线，按你填写的参数计算。")
+        section("这架飞机的专属读数")
+        cols = st.columns(2)
+        for i, (t, v, b) in enumerate(model_insights(p)):
+            with cols[i % 2]:
+                card(t, f"{v} · {b}")
+
+    # ---------- 机型库 ----------
+    with tab_lib:
+        section(f"官方参数库 · {_n_models} 款")
+        st.caption(f'参数最后核对：{_official_checked or "—"}。数据只收录厂商公开页写明的最长飞行时间、最大抗风、电池、重量与最高速度；'
+                   "巡航速度取官方续航测试速度，不把运动挡最高速度当成日常巡航。")
+        q = st.text_input("搜索机型 / 类型", placeholder="如 Mini、Air、Mavic、FPV、轻量",
+                          key="model_lib_search")
+        filtered = [m for m in MODEL_LIBRARY.values()
+                    if not q.strip() or q.strip().lower() in
+                    (m.get("name", "") + m.get("short_name", "") + m.get("category", "")).lower()]
+        cols = st.columns(min(4, max(1, len(filtered))))
+        for i, m in enumerate(filtered):
+            v = (m.get("battery_versions") or [{}])[0]
+            with cols[i % len(cols)]:
+                st.markdown(
+                    f'<div class="mcard"><div class="mc-top"><div class="mc-name">{escape(m["short_name"])}</div>'
+                    f'<span class="mc-cat">{escape(m.get("category", ""))}</span></div>'
+                    f'<div class="mc-spec">'
+                    f'<div>续航<b>{int(v.get("flight_min", 0))} min</b></div>'
+                    f'<div>抗风<b>{float(m.get("max_wind_ms", 0)):.1f} m/s</b></div>'
+                    f'<div>电池<b>{int(v.get("battery_mah", 0))} mAh</b></div>'
+                    f'<div>重量<b>{int(m.get("weight_g", 0))} g</b></div>'
+                    f'</div><a class="mc-src" href="{escape(m.get("source_url", ""))}" target="_blank">官方参数原文 ↗</a></div>',
+                    unsafe_allow_html=True)
+                st.button("用这个型号建档", key=f"pick_model_{m['id']}",
+                          width="stretch", on_click=pick_add_model, args=(model_label(m),))
+        if not filtered:
+            st.info("没有匹配机型。可在「添加无人机」里选择未收录/自定义。")
+        section("快速横向对比")
+        rows = []
+        for m in MODEL_LIBRARY.values():
+            v = (m.get("battery_versions") or [{}])[0]
+            rows.append({"机型": m["short_name"], "类型": m.get("category", ""),
+                         "续航": f'{int(v.get("flight_min", 0))} min',
+                         "抗风": f'{float(m.get("max_wind_ms", 0)):.1f} m/s',
+                         "电池": f'{int(v.get("battery_mah", 0))} mAh',
+                         "重量": f'{int(m.get("weight_g", 0))} g',
+                         "最高速度": f'{float(m.get("max_speed_ms", 0)):.0f} m/s'})
+        table(rows)
+        st.caption("参数来自各机型 DJI 官方技术参数页；同机型不同电池版本以页面第一版为对比口径，建档时可选择电池版本。")
+
 # ================= 8. 我的档案 =================
 elif page == "我的档案":
     hero("08", "PROFILE HUB", "我的档案",
@@ -1781,7 +2518,7 @@ elif page == "我的档案":
     st.markdown(
         f'<div class="card" style="border-left-color:#4D6BFE">'
         f'<h4 style="font-size:17px">{p["name"]}</h4>'
-        f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
+        f'<p>{p["model"]} · {spec_of(p).get("battery_version", "标准电池")}｜续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s｜抗风 {float(spec_of(p).get("max_wind_ms", 10)):.1f} m/s'
         f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
     hud([("档案", f"{len(names)} 架"), ("累计", f'{p["hours"]} h'),
          ("平均循环", f'{p["cycles"]} 次'), ("电池", f'{len(p.get("batteries", []))} 块'),
@@ -1805,81 +2542,51 @@ elif page == "我的档案":
     rows = []
     for nm, d in st.session_state.profiles.items():
         lp = d.get("last_preflight")
-        rows.append({"档案": nm, "机型": d["model"], "官方续航": f'{d["endurance"]} min',
+        rows.append({"档案": nm, "机型": f'{d["model"]} · {spec_of(d).get("battery_version", "标准电池")}',
+                     "续航": f'{d["endurance"]} min', "抗风": f'{float(spec_of(d).get("max_wind_ms", 10)):.1f} m/s',
                      "累计小时": f'{d["hours"]} h', "平均循环": f'{fleet_cycles(d)} 次',
                      "电池块数": len(d.get("batteries", [])),
                      "上次评估": lp["level"] if lp else "未评估"})
     table(rows)
     st.caption("手机窄屏下可左右滑动查看全部列。")
 
-    section("新建一架飞机")
-    with st.expander("填写新档案", expanded=len(names) == 1):
-        with st.form("create_profile_form"):
-            g1, g2, g3 = st.columns(3)
-            new_name = g1.text_input("档案名称", next_profile_name("我的无人机 2"))
-            new_model = g2.selectbox("机型", MODELS)
-            new_note = g3.text_input("备注", "如：航拍主力 / 备用机")
-            g4, g5, g6 = st.columns(3)
-            new_end = g4.number_input("官方续航 min", 5, 90, 34)
-            new_hours = g5.number_input("累计飞行小时", 0, 2000, 0)
-            new_cycles = g6.number_input("首块电池循环", 0, 500, 0, help="建档后可在电池台账继续登记更多电池")
-            g7, g8, g9 = st.columns(3)
-            new_cap = g7.number_input("电池容量 mAh", 1000, 30000, 5000, 500)
-            new_cruise = g8.number_input("巡航速度 m/s", 2.0, 30.0, 12.0, 0.5)
-            new_year = g9.number_input("购入年份", 2015, 2026, 2025)
-            new_service = st.slider("上次保养月份", 1, 12, 9)
-            if st.form_submit_button("创建并切换过去", width="stretch", type="primary"):
-                nm = new_name.strip() or next_profile_name()
-                if nm in st.session_state.profiles:
-                    st.error(f"已有名为「{nm}」的档案，换一个名字。")
-                else:
-                    fresh = make_profile(
-                        nm, model=new_model, note=new_note, endurance=int(new_end),
-                        hours=int(new_hours), cycles=int(new_cycles), capacity=int(new_cap),
-                        cruise=float(new_cruise), buy_year=int(new_year),
-                        last_service=int(new_service))
-                    fresh.setdefault("meta", {})["onboarded"] = True
-                    st.session_state.profiles[nm] = fresh
-                    sync_profile(fresh)
-                    st.session_state.active = nm
-                    st.success(f"已建立「{nm}」")
-                    st.rerun()
+    section("添加或更换无人机")
+    ad1, ad2 = st.columns([1.5, 1], gap="large")
+    with ad1:
+        st.caption("机型、电池版本、续航、抗风、重量和自定义参数统一在「无人机档案」里维护；"
+                   "那里有 8 款官方参数库，也能给未收录机型自己填参数。")
+    with ad2:
+        st.link_button("＋ 打开无人机档案", f'?p=aircraft&profile={quote(p["name"])}', width="stretch")
 
     section("编辑当前档案")
-    with st.expander(f"修改「{p['name']}」的信息"):
+    _spec = spec_of(p)
+    st.markdown(spec_sheet_html(_spec), unsafe_allow_html=True)
+    with st.expander(f"修改「{p['name']}」的基本信息"):
         with st.form("edit_profile_form"):
-            e1, e2, e3 = st.columns(3)
+            e1, e2 = st.columns([1.1, 1.5])
             ed_name = e1.text_input("档案名称", p["name"])
-            _emo = model_options(p["model"])
-            ed_model = e2.selectbox("机型", _emo, index=_emo.index(p["model"]))
-            ed_note = e3.text_input("备注", p.get("note", ""))
-            e4, e5, e6 = st.columns(3)
-            ed_end = e4.number_input("官方续航 min", 5, 90, p["endurance"])
-            ed_hours = e5.number_input("累计飞行小时", 0, 2000, p["hours"])
-            ed_cycles = e6.number_input("平均循环（电池台账自动同步）", 0, 500, p["cycles"], disabled=True)
-            e7, e8, e9 = st.columns(3)
-            ed_cap = e7.number_input("电池容量 mAh", 1000, 30000, max(1000, min(30000, int(p["capacity"]))), 500)
-            ed_cruise = e8.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
-            ed_year = e9.number_input("购入年份", 2015, 2026, p["buy_year"])
-            ed_service = st.slider("上次保养月份", 1, 12, p["last_service"])
+            ed_note = e2.text_input("备注", p.get("note", ""))
+            e3, e4, e5 = st.columns(3)
+            ed_hours = e3.number_input("累计飞行小时", 0, 2000, int(p["hours"]))
+            ed_cycles = e4.number_input("平均循环（台账自动同步）", 0, 500, int(p["cycles"]), disabled=True)
+            ed_year = e5.number_input("购入年份", 2015, 2026, int(p["buy_year"]))
+            ed_service = st.slider("上次保养月份", 1, 12, int(p["last_service"]))
+            st.caption(f"机型：**{p['model']}** · {_spec.get('battery_version', '标准电池')}。"
+                       f"要改机型或续航/抗风参数，请到「无人机档案」。")
             if st.form_submit_button("保存修改", width="stretch"):
                 old = p["name"]
                 nm = ed_name.strip() or old
                 if nm != old and nm in st.session_state.profiles:
                     st.error(f"已有名为「{nm}」的档案。")
                 else:
-                    p.update(model=ed_model, note=ed_note, endurance=int(ed_end),
-                             hours=int(ed_hours), cycles=int(ed_cycles), capacity=int(ed_cap),
-                             cruise=float(ed_cruise), buy_year=int(ed_year),
-                             last_service=int(ed_service), name=nm)
+                    p.update(note=ed_note, hours=int(ed_hours), cycles=int(ed_cycles),
+                             buy_year=int(ed_year), last_service=int(ed_service), name=nm)
                     if nm != old:
                         DB.rename_profile(old, nm)
-                        sync_profile(p)
                         st.session_state.profiles = {
                             (nm if k == old else k): v for k, v in st.session_state.profiles.items()}
                         st.session_state.active = nm
-                    else:
-                        sync_profile(p)
+                    sync_profile(p)
                     st.success("已保存")
                     st.rerun()
 
@@ -2015,6 +2722,40 @@ elif page == "使用分析":
                     chart(b, 300)
         else:
             st.caption("还没有飞行复盘记录。飞完在「飞行复盘」点保存，这里会出现异常率与悬停习惯。")
+
+    section("机型基线对照")
+    _s_ins = spec_of(p)
+    _b_ins = official_reference_for(_s_ins)
+    if _b_ins:
+        _rows = model_baseline_rows(_s_ins)
+        _bars = ""
+        for r in _rows:
+            try:
+                mx = max(float(r["current"]), float(r["official"]), 1e-9)
+                curw = float(r["current"]) / mx * 100
+                offw = float(r["official"]) / mx * 100
+            except Exception:
+                continue
+            _bars += (f'<div class="cmp-row"><div class="cl">{r["label"]}</div>'
+                      f'<div class="cmp-track"><span style="width:{curw:.1f}%"></span>'
+                      f'<i style="left:{offw:.1f}%" title="官方值"></i></div>'
+                      f'<div class="cv">{float(r["current"]):.{r["digits"]}f} / {float(r["official"]):.{r["digits"]}f} {r["unit"]}</div></div>')
+        st.markdown(f'<div class="compare-bars">{_bars}</div>', unsafe_allow_html=True)
+        st.caption("蓝色为当前档案值，竖线为官方基线；两者一致时竖线落在蓝条末端。")
+        _delta_notes = []
+        for r in _rows:
+            if abs(r["delta"]) > 0.01:
+                _delta_notes.append(f'{r["label"]} {r["delta"]:+g} {r["unit"]}')
+        if _delta_notes:
+            st.caption("已修正：" + "；".join(_delta_notes) + "。所有页面按修正值计算。")
+        else:
+            st.caption("当前档案与官方基线一致。")
+    else:
+        st.caption("自定义机型没有官方基线；下面的飞行画像和电池趋势仍按你填的参数计算。")
+    _rad = float(_s_ins.get("flight_min", 0) or 0) * 0.8 * float(_s_ins.get("cruise_ms", 0) or 0) * 0.55 / 60
+    hud([("MODEL", p["model"]), ("BATTERY", f'{_s_ins.get("battery_version", "—")}'),
+         ("WIND LIMIT", f'{float(_s_ins.get("max_wind_ms", 0)):.1f} m/s'),
+         ("SAFE RADIUS", f'{_rad:.1f} km')])
 
     section("这架飞机的画像")
     tips = []

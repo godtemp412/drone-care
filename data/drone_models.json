@@ -1,0 +1,263 @@
+{
+  "version": "2026.12",
+  "updated_at": "2026-12-08",
+  "scope": "首批收录 8 款主流消费级航拍与 FPV 机型；未收录机型可在页面中自定义参数。",
+  "models": [
+    {
+      "id": "dji-mini-4-pro",
+      "brand": "DJI",
+      "name": "DJI Mini 4 Pro",
+      "short_name": "Mini 4 Pro",
+      "category": "消费级航拍",
+      "weight_g": 249,
+      "weight_note": "低于 249 克；安装长续航电池后超过 249 克",
+      "max_wind_ms": 10.7,
+      "max_speed_ms": 16,
+      "cruise_ms": 6,
+      "max_flight_min": 34,
+      "hover_min": 30,
+      "sensor": "1/1.3 英寸 CMOS · 4800 万像素",
+      "eu_class": "C0",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 2590,
+          "battery_wh": 18.96,
+          "flight_min": 34,
+          "hover_min": 30,
+          "takeoff_altitude_m": 4000
+        },
+        {
+          "name": "长续航电池",
+          "battery_mah": 3850,
+          "battery_wh": 28.4,
+          "flight_min": 45,
+          "hover_min": 39,
+          "takeoff_altitude_m": 3000
+        }
+      ],
+      "source_name": "DJI Mini 4 Pro 官方技术参数",
+      "source_url": "https://www.dji.com/cn/support/product/mini-4-pro",
+      "verified_at": "2026-12-08",
+      "note": "续航为无风、海平面、21.6 km/h 匀速测得；长续航电池版本不适合与桨叶保护罩同时使用。"
+    },
+    {
+      "id": "dji-mini-3",
+      "brand": "DJI",
+      "name": "DJI Mini 3",
+      "short_name": "Mini 3",
+      "category": "消费级航拍",
+      "weight_g": 248,
+      "weight_note": "248 克；安装长续航电池后约 290 克",
+      "max_wind_ms": 10.7,
+      "max_speed_ms": 16,
+      "cruise_ms": 6,
+      "max_flight_min": 38,
+      "hover_min": 33,
+      "sensor": "1/1.3 英寸 CMOS · 4800 万像素",
+      "eu_class": "C0",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 2453,
+          "battery_wh": 18.1,
+          "flight_min": 38,
+          "hover_min": 33,
+          "takeoff_altitude_m": 4000
+        },
+        {
+          "name": "长续航电池",
+          "battery_mah": 3850,
+          "battery_wh": 28.4,
+          "flight_min": 51,
+          "hover_min": 44,
+          "takeoff_altitude_m": 3000
+        }
+      ],
+      "source_name": "DJI Mini 3 官方技术参数",
+      "source_url": "https://www.dji.com/tw/mini-3/specs",
+      "verified_at": "2026-12-08",
+      "note": "38 分钟为标准电池版本；长续航版本机身超过 249 克，飞行前需确认当地法规。"
+    },
+    {
+      "id": "dji-air-3",
+      "brand": "DJI",
+      "name": "DJI Air 3",
+      "short_name": "Air 3",
+      "category": "消费级航拍",
+      "weight_g": 720,
+      "weight_note": "720 克",
+      "max_wind_ms": 12,
+      "max_speed_ms": 21,
+      "cruise_ms": 8,
+      "max_flight_min": 46,
+      "hover_min": 42,
+      "sensor": "1/1.3 英寸 CMOS · 广角 + 中长焦双主摄",
+      "eu_class": "C1",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 4241,
+          "battery_wh": null,
+          "flight_min": 46,
+          "hover_min": 42,
+          "takeoff_altitude_m": 6000
+        }
+      ],
+      "source_name": "DJI Air 3 官方技术参数",
+      "source_url": "https://www.dji.com/air-3/specs",
+      "verified_at": "2026-12-08",
+      "note": "续航为无风、海平面、28.8 km/h 匀速、关闭 APAS/AirSense 测得；欧盟地区最高水平速度限制为 19 m/s。"
+    },
+    {
+      "id": "dji-air-3s",
+      "brand": "DJI",
+      "name": "DJI Air 3S",
+      "short_name": "Air 3S",
+      "category": "消费级航拍",
+      "weight_g": 724,
+      "weight_note": "724 克",
+      "max_wind_ms": 12,
+      "max_speed_ms": 21,
+      "cruise_ms": 9,
+      "max_flight_min": 45,
+      "hover_min": 41,
+      "sensor": "1 英寸 CMOS · 5000 万像素广角 + 中长焦",
+      "eu_class": "C1",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 4276,
+          "battery_wh": 62.5,
+          "flight_min": 45,
+          "hover_min": 41,
+          "takeoff_altitude_m": 6000
+        }
+      ],
+      "source_name": "DJI Air 3S 官方技术参数",
+      "source_url": "https://www.dji.com/cn/mobile/support/product/air-3s",
+      "verified_at": "2026-12-08",
+      "note": "续航为无风、海平面、32.4 km/h 匀速测得；欧盟地区水平速度限制为 19 m/s。"
+    },
+    {
+      "id": "dji-mavic-3-pro",
+      "brand": "DJI",
+      "name": "DJI Mavic 3 Pro",
+      "short_name": "Mavic 3 Pro",
+      "category": "旗舰航拍",
+      "weight_g": 958,
+      "weight_note": "Mavic 3 Pro 958 克；Cine 版 963 克",
+      "max_wind_ms": 12,
+      "max_speed_ms": 21,
+      "cruise_ms": 9,
+      "max_flight_min": 43,
+      "hover_min": 37,
+      "sensor": "4/3 英寸 CMOS 哈苏主摄 + 中长焦 + 长焦",
+      "eu_class": "C2",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 5000,
+          "battery_wh": 77,
+          "flight_min": 43,
+          "hover_min": 37,
+          "takeoff_altitude_m": 6000
+        }
+      ],
+      "source_name": "DJI Mavic 3 Pro 官方技术参数",
+      "source_url": "https://www.dji.com/cn/mobile/support/product/mavic-3-pro",
+      "verified_at": "2026-12-08",
+      "note": "续航为无风、海平面、32.4 km/h 匀速测得；Cine 版机身更重且内置 1TB SSD。"
+    },
+    {
+      "id": "dji-mavic-3-classic",
+      "brand": "DJI",
+      "name": "DJI Mavic 3 Classic",
+      "short_name": "Mavic 3 Classic",
+      "category": "旗舰航拍",
+      "weight_g": 895,
+      "weight_note": "895 克",
+      "max_wind_ms": 12,
+      "max_speed_ms": 21,
+      "cruise_ms": 9,
+      "max_flight_min": 46,
+      "hover_min": 40,
+      "sensor": "4/3 英寸 CMOS 哈苏相机 · 2000 万像素",
+      "eu_class": "C1",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 5000,
+          "battery_wh": 77,
+          "flight_min": 46,
+          "hover_min": 40,
+          "takeoff_altitude_m": 6000
+        }
+      ],
+      "source_name": "DJI Mavic 3 Classic 官方技术参数",
+      "source_url": "https://www.dji.com/cn/mobile/support/product/mavic-3-classic",
+      "verified_at": "2026-12-08",
+      "note": "续航为无风、海平面、32.4 km/h 匀速、关闭 APAS/AirSense 测得；欧盟地区限速 19 m/s。"
+    },
+    {
+      "id": "dji-avata-2",
+      "brand": "DJI",
+      "name": "DJI Avata 2",
+      "short_name": "Avata 2",
+      "category": "FPV 穿越",
+      "weight_g": 377,
+      "weight_note": "约 377 克",
+      "max_wind_ms": 10.7,
+      "max_speed_ms": 27,
+      "cruise_ms": 6,
+      "max_flight_min": 23,
+      "hover_min": 21,
+      "sensor": "1/1.3 英寸 CMOS · 1200 万像素 · 155° 超广角",
+      "eu_class": "C1",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 2150,
+          "battery_wh": 31.7,
+          "flight_min": 23,
+          "hover_min": 21,
+          "takeoff_altitude_m": 5000
+        }
+      ],
+      "source_name": "DJI Avata 2 官方技术参数",
+      "source_url": "https://www.dji.com/cn/mobile/support/product/avata-2",
+      "verified_at": "2026-12-08",
+      "note": "27 m/s 为手动挡最高速度，日常规划应按普通/运动挡并留足刹车距离；续航约 23 分钟。"
+    },
+    {
+      "id": "dji-neo",
+      "brand": "DJI",
+      "name": "DJI Neo",
+      "short_name": "Neo",
+      "category": "轻量跟拍",
+      "weight_g": 135,
+      "weight_note": "约 135 克",
+      "max_wind_ms": 8,
+      "max_speed_ms": 16,
+      "cruise_ms": 2,
+      "max_flight_min": 18,
+      "hover_min": 18,
+      "sensor": "1/2 英寸 CMOS · 4K 增稳视频",
+      "eu_class": "C0",
+      "battery_versions": [
+        {
+          "name": "标准电池",
+          "battery_mah": 1435,
+          "battery_wh": 10.5,
+          "flight_min": 18,
+          "hover_min": 18,
+          "takeoff_altitude_m": 2000
+        }
+      ],
+      "source_name": "DJI Neo 官方技术参数",
+      "source_url": "https://www.dji.com/cn/mobile/support/product/neo",
+      "verified_at": "2026-12-08",
+      "note": "135 克、带全包桨叶保护罩；抗风 8 m/s（4 级风），适合低空近人跟拍，不适合远距离大风任务。"
+    }
+  ]
+}
