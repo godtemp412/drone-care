@@ -5,7 +5,7 @@
 运行：streamlit run app.py
 """
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 from html import escape
@@ -482,6 +482,19 @@ def model_options(current):
     return MODELS if current in MODELS else [current] + MODELS
 
 
+WIND_LIMIT_OFFICIAL = {"DJI Mavic 3": 12.0, "DJI Mini 4 Pro": 10.7, "DJI Mini 3": 10.7}
+
+
+def wind_limit_info(p):
+    """机型抗风上限与口径：能匹配到官方机型就用官方值，否则用通用保守值。"""
+    m = str(p.get("model", ""))
+    for key, val in WIND_LIMIT_OFFICIAL.items():
+        if key in m:
+            return val, f"{key} DJI 官方参数"
+    return 10.0, "通用多旋翼 10.0 m/s 保守规划值；具体机型可在「我的档案」改成官方型号"
+
+
+
 def make_profile(name, **kw):
     d = dict(BASE_PROFILE)
     d.update({k: v for k, v in kw.items() if k in BASE_PROFILE})
@@ -501,7 +514,7 @@ DB = DB()
 
 def battery_score(b):
     """单块电池健康分：循环 55% + 压差 25% + 外观 20%，全站共用。"""
-    s_cycle = max(0, 100 - int(b.get("cycles", 0)) / 300 * 100)
+    s_cycle = max(0, 100 - int(b.get("cycles", 0)) / 400 * 100)
     s_diff = 100 if float(b.get("diff", 0)) <= 0.1 else (60 if float(b.get("diff", 0)) <= 0.15 else 10)
     s_look = {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}.get(b.get("look", "正常"), 40)
     return round(s_cycle * 0.55 + s_diff * 0.25 + s_look * 0.2)
@@ -638,7 +651,7 @@ with st.sidebar:
             st.session_state["_url_profile_applied"] = sel
             st.rerun()
         p = st.session_state.profile
-        bat_left = max(0, 100 - p["cycles"] / 300 * 100)
+        bat_left = max(0, 100 - p["cycles"] / 400 * 100)
         last = p.get("last_preflight")
         last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
         st.markdown(
@@ -700,7 +713,7 @@ if page == "飞机状态":
     p = st.session_state.profile
     _bats = p.get("batteries") or []
     health_battery = (round(sum(battery_score(b) for b in _bats) / len(_bats))
-                      if _bats else max(0, min(100, 100 - p["cycles"] / 300 * 100)))
+                      if _bats else max(0, min(100, 100 - p["cycles"] / 400 * 100)))
     age = max(0, date.today().year - p["buy_year"])
     health_age = max(10, 100 - age * 12)
     health_hours = max(0, min(100, 100 - p["hours"] / 600 * 100))
@@ -756,10 +769,10 @@ if page == "飞机状态":
 
     section("下一步做什么")
     tips = []
-    if p["cycles"] >= 150:
-        tips.append(("电池接近寿命拐点", f'电池台账平均循环 {p["cycles"]} 次，容量衰减通常在 200 次后明显加速。建议本月做一次满充满放校准，并开始留意新电池价格。'))
+    if p["cycles"] >= 200:
+        tips.append(("电池进入中后段", f'电池台账平均循环 {p["cycles"]} 次，已超过 400 次官方更换红线的一半。建议本月做一次满充满放校准，并开始留意新电池价格。'))
     else:
-        tips.append(("电池状态良好", f'电池台账平均循环 {p["cycles"]} 次，按每周 2 次估算还能用约 {(300 - p["cycles"]) // 2} 周。避免满电长期存放。'))
+        tips.append(("电池状态良好", f'电池台账平均循环 {p["cycles"]} 次，按每周 2 次估算还能用约 {(400 - p["cycles"]) // 2} 周。避免满电长期存放。'))
     if (date.today().month - p["last_service"]) % 12 >= 4:
         tips.append(("该做一次保养了", f'距上次保养约 {(date.today().month - p["last_service"]) % 12} 个月。重点检查桨叶裂纹、电机轴承、机身螺丝。'))
     if p["hours"] >= 100:
@@ -819,6 +832,8 @@ elif page == "起飞决策":
         wind = g.slider("风速 m/s", 0.0, 15.0, 4.0, 0.5)
         vis = h.slider("能见度 km", 0.2, 20.0, 8.0, 0.2)
         battery = i.slider("起飞前电量 %", 10, 100, 85)
+        wind_cap, wind_src = wind_limit_info(p)
+        st.caption(f"这架飞机的抗风上限：{wind_cap:.1f} m/s（{wind_src}；超过此值按极限风险处理）。")
 
         with st.expander("航前检查清单（自选项目 · 逐项确认）", expanded=True):
             quick = ["桨叶无裂纹、无缺角", "电池卡扣锁紧、无鼓包", "返航点已刷新",
@@ -853,42 +868,48 @@ elif page == "起飞决策":
             if picked != p.get("checks"):
                 p["checks"] = list(picked)
                 sync_profile(p)
-            if st.button(f"按「{mission}」任务补 3 项", width="content"):
-                extra = TASK_EXTRAS.get(mission, [])
-                if extra:
-                    p["custom"] = list(dict.fromkeys(list(p.get("custom", [])) + extra))
-                    p["checks"] = list(dict.fromkeys(picked + extra))
-                    sync_profile(p)
-                    st.session_state.check_ver = ver + 1
-                    st.rerun()
-            with st.form("add_check_form", clear_on_submit=True):
-                fa, fb = st.columns([3, 1])
-                new_item = fa.text_input("添加自己的检查项", placeholder="例如：机腹下视避障镜头已擦净",
-                                         label_visibility="collapsed")
-                if fb.form_submit_button("加入清单", width="stretch") and new_item.strip():
-                    item = new_item.strip()
-                    if item not in p.get("custom", []):
-                        p["custom"] = list(p.get("custom", [])) + [item]
-                    p["checks"] = list(dict.fromkeys(picked + [item]))
-                    sync_profile(p)
-                    st.session_state.check_ver = ver + 1
-                    st.rerun()
-            if st.button("保存为我的默认清单", width="content"):
-                p["checks"] = list(picked)
+            p.setdefault("meta", {})
+            pf_meta = p["meta"].get("preflight")
+            if not isinstance(pf_meta, dict):
+                pf_meta = {}
+                p["meta"]["preflight"] = pf_meta
+            try:
+                _last_check = datetime.fromisoformat(str(pf_meta.get("ts", "")))
+                _expired = datetime.now() - _last_check > timedelta(hours=12)
+            except Exception:
+                _expired = True
+            if _expired:
+                pf_meta["done"] = {}
+                pf_meta["ts"] = ""
+            check_state = pf_meta.setdefault("done", {})
+            widget_ver = st.session_state.setdefault("chk_ui_ver", 0)
+            prefix = f"ckui_{p['name']}_"
+
+            def _save_check(item, widget_key):
+                check_state[item] = bool(st.session_state.get(widget_key, False))
+                pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                p.setdefault("meta", {})["preflight"] = pf_meta
                 sync_profile(p)
-                st.success("已保存，下次打开还是这套清单")
 
-            miss = len(picked) - sum(bool(st.session_state.get(f"ck_{i}", True)) for i in picked)
-            done = len(picked) - miss
-            pass_rate = done / len(picked) if picked else 0
-            st.progress(pass_rate, text=f"已确认 {done} / {len(picked)} 项" +
-                        (f"，还有 {miss} 项未确认" if miss else "，全部通过"))
-
-            st.caption("默认视为已确认；发现问题就取消勾选，结论会立刻变。")
-            if st.button("一键全部确认", width="content") and picked:
-                for i in picked:
-                    st.session_state[f"ck_{i}"] = True
-                st.rerun()
+            progress_slot = st.empty()
+            st.caption("逐项确认：勾选 = 已完成，进度和结论立即重算。状态按档案保存 12 小时，切页/刷新不丢，超时自动重置。")
+            b_ok, b_reset = st.columns([1, 1])
+            with b_ok:
+                if st.button("一键全部确认", width="stretch") and picked:
+                    for i in picked:
+                        check_state[i] = True
+                    pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    sync_profile(p)
+                    st.session_state["chk_ui_ver"] = widget_ver + 1
+                    st.rerun()
+            with b_reset:
+                if st.button("全部重置", width="stretch") and picked:
+                    for i in picked:
+                        check_state[i] = False
+                    pf_meta["ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    sync_profile(p)
+                    st.session_state["chk_ui_ver"] = widget_ver + 1
+                    st.rerun()
 
             for group, items in CHECK_LIB.items():
                 sel = [i for i in picked if i in items]
@@ -897,7 +918,10 @@ elif page == "起飞决策":
                     cols = st.columns(2)
                     for k, item in enumerate(sel):
                         with cols[k % 2]:
-                            st.checkbox(item, value=True, key=f"ck_{item}")
+                            ui_key = f"{prefix}{widget_ver}_{item}"
+                            st.checkbox(item, value=bool(check_state.get(item, False)), key=ui_key,
+                                        on_change=_save_check, args=(item, ui_key),
+                                        help="勾选表示这一项已现场确认完成")
 
             custom_sel = [i for i in picked if i not in ALL_ITEMS]
             if custom_sel:
@@ -905,7 +929,45 @@ elif page == "起飞决策":
                 cols = st.columns(2)
                 for k, item in enumerate(custom_sel):
                     with cols[k % 2]:
-                        st.checkbox(item, value=True, key=f"ck_{item}")
+                        ui_key = f"{prefix}{widget_ver}_{item}"
+                        st.checkbox(item, value=bool(check_state.get(item, False)), key=ui_key,
+                                    on_change=_save_check, args=(item, ui_key),
+                                    help="勾选表示这一项已现场确认完成")
+
+            done = sum(bool(check_state.get(i, False)) for i in picked)
+            miss = len(picked) - done
+            pass_rate = done / len(picked) if picked else 0
+            if picked:
+                progress_slot.progress(pass_rate, text=f"已确认 {done} / {len(picked)} 项" +
+                                       (f"，还有 {miss} 项未确认" if miss else "，全部通过"))
+            else:
+                progress_slot.progress(0, text="尚未选择检查项")
+            with st.expander("增删本次检查项"):
+                if st.button(f"按「{mission}」任务补 3 项", width="content"):
+                    extra = TASK_EXTRAS.get(mission, [])
+                    if extra:
+                        p["custom"] = list(dict.fromkeys(list(p.get("custom", [])) + extra))
+                        p["checks"] = list(dict.fromkeys(picked + extra))
+                        sync_profile(p)
+                        st.session_state.check_ver = ver + 1
+                        st.rerun()
+                with st.form("add_check_form", clear_on_submit=True):
+                    fa, fb = st.columns([3, 1])
+                    new_item = fa.text_input("添加自己的检查项", placeholder="例如：机腹下视避障镜头已擦净",
+                                             label_visibility="collapsed")
+                    if fb.form_submit_button("加入清单", width="stretch") and new_item.strip():
+                        item = new_item.strip()
+                        if item not in p.get("custom", []):
+                            p["custom"] = list(p.get("custom", [])) + [item]
+                        p["checks"] = list(dict.fromkeys(picked + [item]))
+                        sync_profile(p)
+                        st.session_state.check_ver = ver + 1
+                        st.rerun()
+                if st.button("保存为我的默认清单", width="content"):
+                    p["checks"] = list(picked)
+                    sync_profile(p)
+                    st.success("已保存，下次打开还是这套清单")
+
             if len(picked) < 6:
                 st.caption("清单少于 6 项，覆盖不全，结论会按「检查不足」处理。")
 
@@ -939,13 +1001,20 @@ elif page == "起飞决策":
     model_level = level
 
     # 硬性红线覆盖模型判断
-    hard_stop = airspace == "管控空域" or wind >= 10 or battery <= 25 or vis <= 1.0
+    hard_stop = airspace == "管控空域" or wind >= wind_cap or battery <= 25 or vis <= 1.0
     if dur > usable_min and rank.index(level) < 1:
         level = "中风险"
     if dur > usable_min * 1.4 and rank.index(level) < 2:
         level = "高风险"
-    if pass_rate < 0.75 and rank.index(level) < 2:
+    if not picked:
         level = "高风险"
+    elif len(picked) < 6 and rank.index(level) < 1:
+        level = "中风险"
+    elif pass_rate < 0.75 and rank.index(level) < 2:
+        level = "高风险"
+    elif miss > 0 and rank.index(level) < 1:
+        # 还有未确认项，至少不能给“低风险”；全部逐项确认后才回到低风险。
+        level = "中风险"
     if hard_stop:
         level = "极高风险"
 
@@ -967,8 +1036,8 @@ elif page == "起飞决策":
         section("结论")
         kind, title, msg = RISK_ADVICE[level]
         reasons = []
-        if wind >= 8:
-            reasons.append(f"风速 {wind} m/s 已接近这架飞机的抗风上限")
+        if wind >= wind_cap * 0.75:
+            reasons.append(f"风速 {wind} m/s 已达到这架飞机抗风上限（{wind_cap:.1f} m/s）的 75%")
         if battery <= 35:
             reasons.append(f"起飞电量只有 {battery}%，扣掉返航余量后可用时间很短")
         if airspace == "管控空域":
@@ -979,14 +1048,18 @@ elif page == "起飞决策":
             reasons.append(f"能见度 {vis} km，目视很难判断距离")
         if dur > usable_min:
             reasons.append(f"计划飞 {dur} 分钟，但按当前电量只够 {round(usable_min)} 分钟")
-        if pass_rate < 1:
+        if not picked:
+            reasons.append("检查清单为空，至少保留 6 项才能做航前确认")
+        elif len(picked) < 6:
+            reasons.append(f"检查项只有 {len(picked)} 项，覆盖不全")
+        elif pass_rate < 1:
             reasons.append(f"航前检查还有 {miss} 项没确认")
         reasons.extend(comp_issues)
         if not reasons:
             reasons.append("各项条件都在安全范围内")
         note = ""
         if model_level != level:
-            note = f"（模型原本判为{model_level}，已按电量、时长与空域红线上调）"
+            note = f"（模型原本判为{model_level}，已按电量、时长、空域与检查完成度上调）"
         verdict(kind, level.upper(), title, msg + " 判断依据：" + "；".join(reasons) + "。" + note)
         if st.button("把这次评估记入档案", width="content"):
             p["last_preflight"] = dict(
@@ -1000,7 +1073,8 @@ elif page == "起飞决策":
             ("安全单程", f"{safe_range:.1f}", "km", f"↑ 往返约 {safe_range * 2:.1f} km"),
             ("可用时间", f"{usable_min:.0f}", "min", f"↑ 按 {battery}% 电量计算"),
         ])
-        st.caption("以上为本次输入的测算结果；点“把这次评估记入档案”后，飞机状态与使用分析才会同步更新。")
+        st.caption("以上为本次输入的测算结果；点“把这次评估记入档案”后，飞机状态与使用分析才会同步更新。"
+                   "参数依据：DJI 官方续航/抗风参数、CAAC 120 m 空域规定、DJI 400 次电池更换红线；页底「数据依据与公开来源」可查看原文。")
 
     section("风险构成")
     c1, c2 = st.columns([1.1, 1])
@@ -1028,6 +1102,23 @@ elif page == "起飞决策":
         card("高度红线", "真高 120 m 以上属管制空域，需批准；微型无人机限 50 m。120 m 是相对地面投影的真实高度，楼顶起飞要按楼顶算。")
     with r3:
         card("八类管制区域", "机场周边、军事禁区、核设施、加油站与危化品仓储、港口与铁路电气化线路、射电天文台、重要文物等上方空域，未经批准不得飞行。")
+
+    with st.expander("数据依据与公开来源"):
+        st.markdown(
+            "- **飞行性能**：DJI Mavic 3 官方参数为最长飞行 46 min、最大抗风 12 m/s、5000 mAh / 77 Wh；"
+            "DJI Mini 4 Pro 为 34 min、最大抗风 10.7 m/s。本页按档案机型匹配抗风上限，官方续航取自档案。"
+            "来源：[DJI Mavic 3 技术参数](https://www.dji.com/cn/mobile/support/product/mavic-3)、"
+            "[DJI Mini 4 Pro 技术参数](https://www.dji.com/cn/support/product/mini-4-pro)。\n"
+            "- **电池保养与更换**：DJI 官方保养手册建议每 100 次循环或 6 个月做一次标准充放电，"
+            "电芯压差小于 0.1 V；循环超过 400 次时稳定性受影响，务必更换。本页电池健康分与 400 次红线按此口径。"
+            "来源：[DJI 保养手册（PDF）](https://dl.djicdn.com/downloads/DJI_Dock_3/MTM/20251211/DJI_Dock_3_Matrice_4D_Maintenance_Manual_v1.2_zh-cn.pdf)。\n"
+            "- **容量衰减**：公开 UAV 电池研究给出约 2.468 个百分点/100 个任务等效循环、80% 为常见寿命终点；"
+            "本页寿命估算采用 4%/100 次的保守规划值，给高负载、高温和深度循环留余量，实际以 DJI App 的 FCC 满充容量为准。"
+            "来源：[Nature 2026 UAV 电池退化研究](https://www.nature.com/articles/s41598-026-70252-8_reference.pdf)。\n"
+            "- **法规与检查单**：《无人驾驶航空器飞行管理暂行条例》规定实名登记、真高 120 m 以上属管制空域；"
+            "航前检查项参考民航局 MH/T 1069—2018 附录 A 作业前检查工作单。"
+            "来源：[条例全文（PDF）](http://www.caac.gov.cn/PHONE/XXGK_17/XXGK/MHGZ/202401/P020240115348470011000.pdf)、"
+            "[MH/T 1069—2018（PDF）](http://www.caac.gov.cn/big5/www.caac.gov.cn/PHONE/XXGK_17/XXGK/BZGF/HYBZ/201904/P020240719361941543191.pdf)。")
 
     brief = f"""无人机飞行前简报
 机型：{p['model']}｜电池循环 {p['cycles']} 次｜累计 {p['hours']} h
@@ -1377,7 +1468,7 @@ elif page == "电池台账":
                           for v in dfb["估算容量"]],
             text=[f"{v:.0f}%" for v in dfb["估算容量"]], textposition="outside"))
         life.add_vline(x=80, line_dash="dash", line_color="#DC2626",
-                       annotation_text="80% 更换线", annotation_position="bottom right",
+                       annotation_text="80% 容量参考线", annotation_position="bottom right",
                        annotation_font_size=11)
         life.update_layout(title="按循环数估算的容量", xaxis_range=[0, 108], xaxis_title="")
         chart(life, 300)
@@ -1392,7 +1483,7 @@ elif page == "电池台账":
             + ("已经跌破 80%，不要再执行远距离任务。\n" if weak["估算容量"] < 80
                else f"距 80% 还有约 {int(weak['距 80% 还剩'])} 个循环。\n")
             + "- 长期存放充到 **40%–65%**，每 3 个月做一次完整充放；满电或空电存放超过 10 天都会加速衰减。")
-        st.caption("容量按每 100 次循环衰减约 4% 估算，实际以大疆 App 的 FCC（满充容量）为准。")
+        st.caption("容量按每 100 次循环衰减约 4% 估算，实际以大疆 App 的 FCC（满充容量）为准；80% 是研究常用的容量寿命终点，厂商更换红线仍以 400 次为准，两者同时看。")
 
     with st.expander("登记或修改一块电池"):
         st.caption("选择已有电池可直接改循环、压差和外观；保存后飞机状态、保养计划和使用分析会同步刷新。")
@@ -1427,6 +1518,7 @@ elif page == "电池台账":
         card("什么时候换", "循环超过 400 次稳定性明显下降，官方要求更换；鼓包、漏液、破损直接停用，不做维修。")
     with k3:
         card("压差怎么看", "静置后单节压差 ≤0.1 V 为正常；0.1~0.15 V 做一次校准；>0.15 V 或连续两次校准无效则更换。")
+    st.caption("以上口径来自 DJI 官方保养手册；原文与法规依据见「起飞决策 → 数据依据与公开来源」。")
 
     export = "电池台账\n" + "\n".join(
         f"{r['no']}｜循环 {r['cycles']}｜压差 {r['diff']} V｜{r['look']}｜健康 {r['健康分']}｜{r['状态']}"
@@ -1440,8 +1532,8 @@ elif page == "保养计划":
          ["排期", "预算", "习惯"])
 
     p = st.session_state.profile
-    life_left = max(0, 100 - p["cycles"] / 300 * 100)
-    cycles_left = max(0, 300 - p["cycles"])
+    life_left = max(0, 100 - p["cycles"] / 400 * 100)
+    cycles_left = max(0, 400 - p["cycles"])
 
     hud([("BATTERY", f"{life_left:.0f}% 剩余"), ("AVG CYCLES", f'{p["cycles"]} 次'),
          ("HOURS", f'{p["hours"]} h'), ("SERVICE", f'{p["last_service"]} 月')])
@@ -1452,7 +1544,7 @@ elif page == "保养计划":
             f'<div class="ring" style="--p:{life_left:.0f}"><div class="in">'
             f'<b>{life_left:.0f}%</b><span>BATTERY LEFT</span></div></div>',
             unsafe_allow_html=True)
-        st.caption(f"按当前电池台账平均 {p['cycles']} 次循环估算，还剩约 {cycles_left} 次。")
+        st.caption(f"按当前电池台账平均 {p['cycles']} 次循环、DJI 官方 400 次更换红线估算，还剩约 {cycles_left} 次。")
     with c2:
         now_m = date.today().month
         since = (now_m - p["last_service"]) % 12
@@ -1781,7 +1873,7 @@ elif page == "使用分析":
     bats_now = pd.DataFrame(p.get("batteries", []))
     if len(bats_now):
         worst = bats_now.assign(
-            健康=bats_now.apply(lambda r: 100 - r["cycles"] / 400 * 100, axis=1)
+            健康=bats_now.apply(battery_score, axis=1)
         ).sort_values("健康").iloc[0]
         if worst["cycles"] >= 300 or worst["look"] != "正常":
             tips.append(("电池该优先处理", f'{worst["no"]} 已循环 {worst["cycles"]} 次、外观「{worst["look"]}」。先做一次标准充放电校准，压差仍 >0.15 V 就换掉。'))
