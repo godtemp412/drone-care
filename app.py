@@ -1532,6 +1532,8 @@ elif page == "我的档案":
                          type="primary" if on else "secondary"):
                 if not on:
                     st.session_state.active = nm
+                    st.query_params.update({"profile": nm})
+                    st.session_state["_url_profile_applied"] = nm
                     st.rerun()
 
     section("档案总览")
@@ -1539,7 +1541,7 @@ elif page == "我的档案":
     for nm, d in st.session_state.profiles.items():
         lp = d.get("last_preflight")
         rows.append({"档案": nm, "机型": d["model"], "官方续航": f'{d["endurance"]} min',
-                     "累计小时": f'{d["hours"]} h', "平均循环": f'{d["cycles"]} 次',
+                     "累计小时": f'{d["hours"]} h', "平均循环": f'{fleet_cycles(d)} 次',
                      "电池块数": len(d.get("batteries", [])),
                      "上次评估": lp["level"] if lp else "未评估"})
     table(rows)
