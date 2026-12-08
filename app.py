@@ -40,10 +40,27 @@ CSS = """
  --ink:#16181C;--body:#4B5563;--mut:#8A919E;--line:#E8EAED;--paper:#FFFFFF;--sub:#F7F8FA;
  --blue:#4D6BFE;--blue-deep:#3B5BF6;--blue-soft:#EEF1FF;--green:#16A34A;--amber:#D97706;--red:#DC2626;--steel:#64748B;
 }
+html{background:#F4F7FF}
 html,body{font-family:"Inter","SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
 [data-testid="stIconMaterial"]{font-family:"Material Symbols Rounded","Material Icons",sans-serif!important;font-style:normal;font-weight:400!important;letter-spacing:0!important}
 .stApp{background:#fff;background-image:radial-gradient(1100px 380px at 18% -12%,#F2F5FF 0%,rgba(255,255,255,0) 62%)}
-.block-container{max-width:1240px;padding:28px 38px 64px}
+.block-container{max-width:1240px;padding:42px 38px 64px}
+.top-band{height:22px;margin:0 0 10px;border-radius:7px;overflow:hidden;background-image:
+ radial-gradient(520px 80px at 8% -60%,rgba(77,107,254,.16),rgba(255,255,255,0) 70%),
+ radial-gradient(circle at 1px 1px,rgba(77,107,254,.10) 1px,rgba(255,255,255,0) 0);
+ background-size:auto,20px 20px;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 92%,transparent 100%);
+ mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 92%,transparent 100%)}
+.top-band:before{content:"";position:absolute;left:8%;right:8%;top:50%;height:1px;background:linear-gradient(90deg,rgba(77,107,254,0),rgba(77,107,254,.20) 18%,rgba(77,107,254,.20) 82%,rgba(77,107,254,0))}
+.top-band:after{content:"";position:absolute;inset:0;background-image:
+ radial-gradient(circle at 14% 50%,rgba(77,107,254,.40) 0 2px,rgba(255,255,255,0) 2.5px),
+ radial-gradient(circle at 50% 50%,rgba(77,107,254,.25) 0 1.5px,rgba(255,255,255,0) 2px),
+ radial-gradient(circle at 86% 50%,rgba(77,107,254,.40) 0 2px,rgba(255,255,255,0) 2.5px)}
+@view-transition{navigation:auto}
+@keyframes dcOut{to{opacity:.55;transform:translateY(-2px)}}
+@keyframes dcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+::view-transition-old(root){animation:dcOut .14s ease both}
+::view-transition-new(root){animation:dcIn .26s cubic-bezier(.22,.61,.36,1) both}
 h1,h2,h3,h4,p,li,label{letter-spacing:-.005em}
 p,li{line-height:1.72}
 [data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--line);min-width:236px;max-width:236px}
@@ -60,9 +77,9 @@ p,li{line-height:1.72}
 .sbrand b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
 .sbrand small{display:block;font-size:10px;color:var(--mut);margin-top:2px}
 .snav{display:flex;flex-direction:column;gap:2px;margin:2px 0 12px}
-.snav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:#5B6472;text-decoration:none!important;line-height:1.2;transition:background .15s ease,color .15s ease}
+.snav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:#5B6472;text-decoration:none!important;line-height:1.2;transition:background .18s ease,color .18s ease,transform .18s ease}
 .snav a svg{width:16px;height:16px;flex:none;stroke:#8A919E;stroke-width:1.5;fill:none}
-.snav a:hover{background:var(--sub);color:var(--ink)}
+.snav a:hover{background:var(--sub);color:var(--ink);transform:translateX(2px)}
 .snav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
 .snav a.on svg{stroke:var(--blue)}
 .snav-sec{font-size:10.5px;letter-spacing:.08em;color:var(--mut);padding:8px 10px 4px;text-transform:uppercase}
@@ -82,7 +99,7 @@ p,li{line-height:1.72}
 .crumb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:var(--mut)}
 .crumb .l{display:flex;align-items:center;gap:7px}
 .crumb b{color:var(--blue);font-weight:600}
-.ph-profile{font-size:11px;color:#5B6472;text-decoration:none!important;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.ph-profile{font-size:11px;color:#5B6472;text-decoration:none!important;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:6px 10px;white-space:nowrap;margin-top:2px}
 .ph-profile:hover{border-color:#C9D2FF;color:var(--blue)}
 .ph-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-top:9px}
 .page-head .ph-title{font-size:26px;font-weight:650;color:var(--ink);margin:0;letter-spacing:-.025em;line-height:1.3}
@@ -173,7 +190,7 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
 @media (max-width:900px){.batc-grid{margin-top:4px}}
 @media (max-width:900px){.bat-wrap{grid-template-columns:1fr}}
 @media (max-width:900px){
- .mnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px 0 16px;padding:0 24px 8px 0;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 94%,transparent)}
+ .mnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px 0 16px;padding:0 24px 8px 0;scrollbar-width:none;scroll-behavior:smooth;mask-image:linear-gradient(90deg,#000 94%,transparent)}
  .mnav::-webkit-scrollbar{display:none}
  .mnav a{flex:none;font-size:12.5px;color:#5B6472;text-decoration:none!important;padding:9px 12px;min-height:40px;border-radius:6px;white-space:nowrap}
  .mnav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
@@ -183,7 +200,7 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
  .side-bottom{margin-top:4px;border-top:0;padding-top:0}
 }
 @media (max-width:900px){
- .block-container{padding:48px 14px 52px}
+ .block-container{padding:62px 14px 52px}
  .page-head .ph-title{font-size:21px}
  .page-head p{font-size:12.5px}
  .ph-row{flex-direction:column;gap:8px}
@@ -200,6 +217,11 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
  .ring{width:138px;height:138px}
  .ring .in{width:100px;height:100px}
 }
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+ .snav a{transition:none!important}
+ .mnav{scroll-behavior:auto!important}
+}
 </style>
 """
 
@@ -208,6 +230,7 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 def hero(idx, tag, title, desc, chips=()):
     chip_html = "".join(f'<span class="tag">{c}</span>' for c in chips)
+    st.markdown('<div class="top-band"></div>', unsafe_allow_html=True)
     p = st.session_state.profile
     onboarded = bool(p.get("meta", {}).get("onboarded"))
     prof = (f'<a class="ph-profile" href="?p=profiles" target="_self">{escape(p["name"])} · 切换</a>'
