@@ -1677,12 +1677,17 @@ elif page == "起飞决策":
         if model_level != level:
             note = f"（模型原本判为{model_level}，已按电量、时长、空域与检查完成度上调）"
         verdict(kind, level.upper(), title, msg + " 判断依据：" + "；".join(reasons) + "。" + note)
-        if st.button("把这次评估记入档案", width="content"):
+        st.info(
+            "**评估结果已经生成，不需要下载简报。** 下一步：如果认可这组结论，点下方"
+            "「把这次评估记入档案」，首页的“上次评估”和「使用分析」才会记住这次判断；"
+            "如果只想现在出门看一眼，直接按上方结论执行即可。")
+        if st.button("把这次评估记入档案", width="stretch", type="primary"):
             p["last_preflight"] = dict(
                 level=level, time=date.today().strftime("%m-%d"), mission=mission,
                 wind=wind, vis=vis, advice=title)
             DB.add_preflight(p["name"], level, mission, wind, vis, height, battery, dur, title)
             st.success("已记录。档案首页的“上次评估”和「使用分析」已同步更新。")
+            st.caption("下载简报是可选的，只用于带出门查看；不下载不影响这次记录。")
 
         calc_cards([
             ("预计续航", f"{est_endurance:.0f}", "min", f"↑ 负载系数 {ratio:.2f}"),
@@ -1756,7 +1761,9 @@ elif page == "起飞决策":
 预计续航 {est_endurance:.0f} min，安全航程 {safe_range:.1f} km，可用 {usable_min:.0f} min
 原因：{'；'.join(reasons)}
 """
-    st.download_button("下载这份起飞前简报", brief, file_name="飞行前简报.txt", width="stretch")
+    with st.expander("需要带出门？下载起飞前简报（可选）"):
+        st.caption("下载只是纯文本副本，不影响评估结果，也不影响保存；不下载也可以直接执行上面的结论。")
+        st.download_button("下载这份起飞前简报（可选）", brief, file_name="飞行前简报.txt", width="stretch")
 
 # ================= 3. 任务规划 =================
 elif page == "任务规划":
