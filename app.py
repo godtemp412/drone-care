@@ -113,6 +113,12 @@ p,li{line-height:1.72}
 .hud-item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
 .hud-item span{display:block;font-size:10px;letter-spacing:.06em;color:var(--mut);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 .hud-item b{font-size:18px;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.calc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 4px}
+.calc-card{background:#fff;border:1px solid var(--line);border-radius:9px;padding:15px 16px}
+.calc-card span{display:block;font-size:10.5px;letter-spacing:.05em;color:var(--mut);text-transform:uppercase}
+.calc-card b{display:block;font-size:27px;line-height:1.15;letter-spacing:-.03em;color:var(--ink);margin:6px 0 2px;font-weight:700}
+.calc-card b i{font-style:normal;font-size:12.5px;font-weight:500;color:var(--mut);margin-left:3px;letter-spacing:0}
+.calc-card em{display:block;font-style:normal;font-size:11.5px;line-height:1.45;color:#15803D;margin-top:5px;white-space:normal}
 .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 12px;transition:border-color .15s ease,box-shadow .15s ease}
 .card:hover{border-color:#C9D2FF;box-shadow:0 4px 14px -10px rgba(77,107,254,.35)}
 .card .card-t{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 7px}
@@ -206,6 +212,7 @@ button[kind="primary"]:hover,button[data-testid="stBaseButton-primary"]:hover,bu
  .ph-row{flex-direction:column;gap:8px}
  .ph-tools{padding-top:0}
  .hud{grid-template-columns:repeat(2,1fr);gap:8px}
+ .calc-grid{grid-template-columns:1fr}
  .hud-item{padding:11px 12px}
  .hud-item b{font-size:16px}
  .card{padding:14px 15px}
@@ -233,7 +240,8 @@ def hero(idx, tag, title, desc, chips=()):
     st.markdown('<div class="top-band"></div>', unsafe_allow_html=True)
     p = st.session_state.profile
     onboarded = bool(p.get("meta", {}).get("onboarded"))
-    prof = (f'<a class="ph-profile" href="?p=profiles" target="_self">{escape(p["name"])} · 切换</a>'
+    _pq = f'&profile={quote(p["name"])}' if onboarded else ""
+    prof = (f'<a class="ph-profile" href="?p=profiles{_pq}" target="_self">{escape(p["name"])} · 切换</a>'
             if onboarded else '<span class="ph-profile">首次配置</span>')
     st.markdown(
         f'<div class="page-head"><div class="crumb"><div class="l"><span>DroneCare / 工作台</span>'
@@ -245,12 +253,20 @@ def hero(idx, tag, title, desc, chips=()):
         mnav = ""
         for key, name, _short in PAGE_ITEMS:
             on = " on" if key == page_key else ""
-            mnav += f'<a class="{on}" href="?p={key}" target="_self">{name}</a>'
+            mnav += f'<a class="{on}" href="?p={key}&profile={quote(p["name"])}" target="_self">{name}</a>'
         st.markdown(f'<div class="mnav">{mnav}</div>', unsafe_allow_html=True)
 
 def hud(items):
     inner = "".join(f'<div class="hud-item"><span>{k}</span><b>{v}</b></div>' for k, v in items)
     st.markdown(f'<div class="hud">{inner}</div>', unsafe_allow_html=True)
+
+
+def calc_cards(items):
+    inner = ""
+    for label, value, unit, note in items:
+        inner += (f'<div class="calc-card"><span>{label}</span>'
+                  f'<b>{value}<i>{unit}</i></b><em>{note}</em></div>')
+    st.markdown(f'<div class="calc-grid">{inner}</div>', unsafe_allow_html=True)
 
 
 def verdict(kind, level, title, msg):
@@ -461,12 +477,18 @@ DEFAULT_BATTERIES = [
 MODELS = ["多旋翼", "固定翼", "直升机"]
 
 
+def model_options(current):
+    """兼容旧档案里直接写具体机型名的情况，避免 selectbox index 崩掉。"""
+    return MODELS if current in MODELS else [current] + MODELS
+
+
 def make_profile(name, **kw):
     d = dict(BASE_PROFILE)
     d.update({k: v for k, v in kw.items() if k in BASE_PROFILE})
     d["name"] = name
     d["note"] = kw.get("note", "")
-    d["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
+    d["batteries"] = ([dict(b) for b in kw["batteries"]] if kw.get("batteries")
+                      else [dict(no="A1", cycles=int(d["cycles"]), diff=0.03, look="正常")])
     d["last_preflight"] = None
     d["checks"] = list(kw.get("checks") or [])
     d["custom"] = list(kw.get("custom") or [])
@@ -477,8 +499,26 @@ def make_profile(name, **kw):
 DB = DB()
 
 
+def battery_score(b):
+    """单块电池健康分：循环 55% + 压差 25% + 外观 20%，全站共用。"""
+    s_cycle = max(0, 100 - int(b.get("cycles", 0)) / 300 * 100)
+    s_diff = 100 if float(b.get("diff", 0)) <= 0.1 else (60 if float(b.get("diff", 0)) <= 0.15 else 10)
+    s_look = {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}.get(b.get("look", "正常"), 40)
+    return round(s_cycle * 0.55 + s_diff * 0.25 + s_look * 0.2)
+
+
+def fleet_cycles(p):
+    """档案级循环取电池台账的平均值，避免档案页与电池页各说各话。"""
+    bats = p.get("batteries") or []
+    if bats:
+        vals = [max(0, int(b.get("cycles", 0))) for b in bats]
+        return max(0, round(sum(vals) / len(vals)))
+    return max(0, int(p.get("cycles", 0)))
+
+
 def sync_profile(p):
-    """把当前档案写回数据库。"""
+    """把当前档案写回数据库；循环数始终由电池台账推导。"""
+    p["cycles"] = fleet_cycles(p)
     DB.save_profile(p)
 
 
@@ -489,6 +529,9 @@ if "profiles" not in st.session_state:
     else:
         st.session_state.profiles = {"我的无人机": make_profile("我的无人机")}
         sync_profile(st.session_state.profiles["我的无人机"])
+for _p in st.session_state.profiles.values():
+    if _p.get("batteries"):
+        _p["cycles"] = fleet_cycles(_p)
 if "active" not in st.session_state or st.session_state.active not in st.session_state.profiles:
     st.session_state.active = list(st.session_state.profiles)[0]
 st.session_state.profile = st.session_state.profiles[st.session_state.active]
@@ -540,8 +583,12 @@ page_key = raw_key if raw_key in PAGE_BY_KEY else "status"
 page = PAGE_BY_KEY[page_key]
 
 prof_param = st.query_params.get("profile")
-if prof_param and prof_param in st.session_state.profiles:
+# URL 里的 profile 只在“第一次带到这个档案”时生效。
+# 否则用户从侧栏切到 B 档案后，rerun 仍会被地址里的 A 档案覆盖。
+if (prof_param and prof_param in st.session_state.profiles
+        and st.session_state.get("_url_profile_applied") != prof_param):
     st.session_state.active = prof_param
+    st.session_state["_url_profile_applied"] = prof_param
 st.session_state.profile = st.session_state.profiles[st.session_state.active]
 
 ICONS = {
@@ -578,7 +625,7 @@ with st.sidebar:
         nav = ""
         for key, name, short in PAGE_ITEMS:
             on = " on" if key == page_key else ""
-            nav += f'<a class="{on}" href="?p={key}" target="_self">{nav_svg(key)}<span>{name}</span></a>'
+            nav += f'<a class="{on}" href="?p={key}&profile={quote(p["name"])}" target="_self">{nav_svg(key)}<span>{name}</span></a>'
         st.markdown(f'<div class="snav">{nav}</div>', unsafe_allow_html=True)
         st.markdown('<div class="side-bottom"><div class="side-label">当前档案</div>', unsafe_allow_html=True)
         names = list(st.session_state.profiles)
@@ -587,14 +634,16 @@ with st.sidebar:
                         key=f"profile_sel_{st.session_state.active}")
         if sel != st.session_state.active:
             st.session_state.active = sel
+            st.query_params.update({"profile": sel})
+            st.session_state["_url_profile_applied"] = sel
             st.rerun()
         p = st.session_state.profile
-        bat_left = max(0, 100 - p["cycles"] / 400 * 100)
+        bat_left = max(0, 100 - p["cycles"] / 300 * 100)
         last = p.get("last_preflight")
         last_txt = f'上次评估 {last["level"]} · {last["time"]}' if last else "还没做过起飞评估"
         st.markdown(
             f'<div class="side-prof"><div class="nm">{p["name"]}</div>'
-            f'<div class="mt">{p["model"]} · {p["endurance"]} min · {p["cycles"]} 循环</div>'
+            f'<div class="mt">{p["model"]} · {p["endurance"]} min · 平均 {p["cycles"]} 循环</div>'
             f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
             f'<div class="mt">{last_txt}</div></div>'
             f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库</div>',
@@ -649,7 +698,9 @@ if page == "飞机状态":
          ["健康分", "剩余寿命", "下一步"])
 
     p = st.session_state.profile
-    health_battery = max(0, min(100, 100 - p["cycles"] / 300 * 100))
+    _bats = p.get("batteries") or []
+    health_battery = (round(sum(battery_score(b) for b in _bats) / len(_bats))
+                      if _bats else max(0, min(100, 100 - p["cycles"] / 300 * 100)))
     age = max(0, date.today().year - p["buy_year"])
     health_age = max(10, 100 - age * 12)
     health_hours = max(0, min(100, 100 - p["hours"] / 600 * 100))
@@ -663,7 +714,7 @@ if page == "飞机状态":
             f'<div class="ring" style="--p:{health}"><div class="in">'
             f'<b>{health}</b><span>HEALTH / 100</span></div></div>',
             unsafe_allow_html=True)
-        st.caption("电池、机龄、使用强度、保养四项加权，低于 60 建议做一次全面检查。")
+        st.caption("电池按循环/压差/外观加权后取全队平均；四项再加权，低于 60 建议做一次全面检查。")
     with c2:
         parts = pd.DataFrame({
             "维度": ["电池", "机龄", "使用强度", "保养", "综合"],
@@ -675,11 +726,11 @@ if page == "飞机状态":
         bar.update_layout(title="健康分构成", yaxis_title="", xaxis_range=[0, 112])
         chart(bar, 300)
 
-    hud([("HEALTH", f"{health}/100"), ("CYCLES", f'{p["cycles"]} 次'),
+    hud([("HEALTH", f"{health}/100"), ("AVG CYCLES", f'{p["cycles"]} 次'),
          ("AGE", f"{age} 年"), ("HOURS", f'{p["hours"]} h')])
 
     meta_h = p.get("meta", {})
-    worst_b = min(p.get("batteries", []), key=lambda b: b["cycles"]) if p.get("batteries") else None
+    worst_b = max(p.get("batteries", []), key=lambda b: b["cycles"]) if p.get("batteries") else None
     ins_txt = "未填写"
     if meta_h.get("insurance_expire"):
         try:
@@ -690,13 +741,14 @@ if page == "飞机状态":
     section("飞行前先看三件事")
     tiles([
         ("01 / COMPLIANCE", "合规状态", f'登记：{meta_h.get("reg_status") or "未填写"}｜保险：{ins_txt}', "bg-city", "?p=compliance"),
-        ("02 / BATTERY", "电池余量", f'最年轻的是 {worst_b["no"]}，{worst_b["cycles"]} 次循环。' if worst_b else "还没登记电池。", "bg-core", "?p=battery"),
+        ("02 / BATTERY", "电池余量", f'循环最高的是 {worst_b["no"]}，{worst_b["cycles"]} 次，健康分需重点关注。' if worst_b else "还没登记电池。", "bg-core", "?p=battery"),
         ("03 / LAST CHECK", "上次评估", f'{p["last_preflight"]["time"]} · {p["last_preflight"]["level"]}' if p.get("last_preflight") else "还没做过，出门前先跑一次。", "bg-radar", "?p=takeoff"),
     ])
 
     if p.get("last_preflight"):
         lp = p["last_preflight"]
-        kind = {"低风险": "safe", "中风险": "warn", "高风险": "warn", "极高风险": "stop"}[lp["level"]]
+        kind = {"低风险": "safe", "中风险": "warn", "高风险": "warn", "极高风险": "stop",
+                "GO": "safe", "CAUTION": "warn", "NO": "stop", "HOLD": "warn"}.get(lp["level"], "warn")
         verdict(kind, f'LAST CHECK · {lp["time"]}', f'上次起飞评估：{lp["level"]}',
                 f'{lp["mission"]}｜风速 {lp["wind"]} m/s｜能见度 {lp["vis"]} km。{lp["advice"]}')
     else:
@@ -705,9 +757,9 @@ if page == "飞机状态":
     section("下一步做什么")
     tips = []
     if p["cycles"] >= 150:
-        tips.append(("电池接近寿命拐点", f'已循环 {p["cycles"]} 次，容量衰减通常在 200 次后明显加速。建议本月做一次满充满放校准，并开始留意新电池价格。'))
+        tips.append(("电池接近寿命拐点", f'电池台账平均循环 {p["cycles"]} 次，容量衰减通常在 200 次后明显加速。建议本月做一次满充满放校准，并开始留意新电池价格。'))
     else:
-        tips.append(("电池状态良好", f'循环 {p["cycles"]} 次，按每周 2 次估算还能用约 {(300 - p["cycles"]) // 2} 周。避免满电长期存放。'))
+        tips.append(("电池状态良好", f'电池台账平均循环 {p["cycles"]} 次，按每周 2 次估算还能用约 {(300 - p["cycles"]) // 2} 周。避免满电长期存放。'))
     if (date.today().month - p["last_service"]) % 12 >= 4:
         tips.append(("该做一次保养了", f'距上次保养约 {(date.today().month - p["last_service"]) % 12} 个月。重点检查桨叶裂纹、电机轴承、机身螺丝。'))
     if p["hours"] >= 100:
@@ -726,14 +778,14 @@ if page == "飞机状态":
     with st.expander("修改设备信息"):
         with st.form("profile_form"):
             f1, f2, f3 = st.columns(3)
-            model = f1.selectbox("机型", ["多旋翼", "固定翼", "直升机"],
-                                 index=["多旋翼", "固定翼", "直升机"].index(p["model"]))
-            capacity = f2.number_input("电池容量 mAh", 1000, 30000, p["capacity"], 500)
+            _mo = model_options(p["model"])
+            model = f1.selectbox("机型", _mo, index=_mo.index(p["model"]))
+            capacity = f2.number_input("电池容量 mAh", 1000, 30000, max(1000, min(30000, int(p["capacity"]))), 500)
             endurance = f3.number_input("官方续航 min", 5, 90, p["endurance"])
             f4, f5, f6 = st.columns(3)
             cruise = f4.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
             buy_year = f5.number_input("购入年份", 2015, 2026, p["buy_year"])
-            cycles = f6.number_input("电池循环次数", 0, 500, p["cycles"])
+            cycles = f6.number_input("平均循环（电池台账自动同步）", 0, 500, p["cycles"], disabled=True)
             f7, f8, _ = st.columns(3)
             hours = f7.number_input("累计飞行小时", 0, 2000, p["hours"])
             last_service = f8.number_input("上次保养月份", 1, 12, p["last_service"])
@@ -741,6 +793,7 @@ if page == "飞机状态":
                 p.update(model=model, capacity=int(capacity), endurance=int(endurance),
                          cruise=float(cruise), buy_year=int(buy_year), cycles=int(cycles),
                          hours=int(hours), last_service=int(last_service))
+                sync_profile(p)
                 st.rerun()
 
 # ================= 2. 能不能飞 =================
@@ -779,14 +832,17 @@ elif page == "起飞决策":
             b1, b2, b3 = st.columns([1, 1, 1])
             if b1.button("快速 8 项", width="stretch"):
                 p["checks"] = quick
+                sync_profile(p)
                 st.session_state.check_ver = ver + 1
                 st.rerun()
             if b2.button("标准 15 项", width="stretch"):
                 p["checks"] = [i for g in CHECK_LIB.values() for i in g[:3]]
+                sync_profile(p)
                 st.session_state.check_ver = ver + 1
                 st.rerun()
             if b3.button("全部 20 项", width="stretch"):
                 p["checks"] = list(ALL_ITEMS)
+                sync_profile(p)
                 st.session_state.check_ver = ver + 1
                 st.rerun()
 
@@ -794,11 +850,15 @@ elif page == "起飞决策":
                 "本次要检查哪些项（可增可减，点右侧 × 移除）", all_items,
                 default=[x for x in default_items if x in all_items],
                 key=f"pick_{ver}", placeholder="选择检查项，或用上方预设")
+            if picked != p.get("checks"):
+                p["checks"] = list(picked)
+                sync_profile(p)
             if st.button(f"按「{mission}」任务补 3 项", width="content"):
                 extra = TASK_EXTRAS.get(mission, [])
                 if extra:
                     p["custom"] = list(dict.fromkeys(list(p.get("custom", [])) + extra))
                     p["checks"] = list(dict.fromkeys(picked + extra))
+                    sync_profile(p)
                     st.session_state.check_ver = ver + 1
                     st.rerun()
             with st.form("add_check_form", clear_on_submit=True):
@@ -810,6 +870,7 @@ elif page == "起飞决策":
                     if item not in p.get("custom", []):
                         p["custom"] = list(p.get("custom", [])) + [item]
                     p["checks"] = list(dict.fromkeys(picked + [item]))
+                    sync_profile(p)
                     st.session_state.check_ver = ver + 1
                     st.rerun()
             if st.button("保存为我的默认清单", width="content"):
@@ -927,17 +988,19 @@ elif page == "起飞决策":
         if model_level != level:
             note = f"（模型原本判为{model_level}，已按电量、时长与空域红线上调）"
         verdict(kind, level.upper(), title, msg + " 判断依据：" + "；".join(reasons) + "。" + note)
-        p["last_preflight"] = dict(
-            level=level, time=date.today().strftime("%m-%d"), mission=mission,
-            wind=wind, vis=vis, advice=title)
         if st.button("把这次评估记入档案", width="content"):
+            p["last_preflight"] = dict(
+                level=level, time=date.today().strftime("%m-%d"), mission=mission,
+                wind=wind, vis=vis, advice=title)
             DB.add_preflight(p["name"], level, mission, wind, vis, height, battery, dur, title)
-            st.success("已记录。去「使用分析」能看到这架飞机的出勤与风险趋势。")
+            st.success("已记录。档案首页的“上次评估”和「使用分析」已同步更新。")
 
-        m1, m2, m3 = st.columns(3)
-        m1.metric("预计续航", f"{est_endurance:.0f} min", f"负载系数 {ratio:.2f}")
-        m2.metric("安全单程", f"{safe_range:.1f} km", f"往返约 {safe_range * 2:.1f} km")
-        m3.metric("可用时间", f"{usable_min:.0f} min", f"按 {battery}% 电量")
+        calc_cards([
+            ("预计续航", f"{est_endurance:.0f}", "min", f"↑ 负载系数 {ratio:.2f}"),
+            ("安全单程", f"{safe_range:.1f}", "km", f"↑ 往返约 {safe_range * 2:.1f} km"),
+            ("可用时间", f"{usable_min:.0f}", "min", f"↑ 按 {battery}% 电量计算"),
+        ])
+        st.caption("以上为本次输入的测算结果；点“把这次评估记入档案”后，飞机状态与使用分析才会同步更新。")
 
     section("风险构成")
     c1, c2 = st.columns([1.1, 1])
@@ -1260,14 +1323,8 @@ elif page == "电池台账":
     if not p.get("batteries"):
         p["batteries"] = [dict(b) for b in DEFAULT_BATTERIES]
 
-    def bat_score(b):
-        s_cycle = max(0, 100 - b["cycles"] / 400 * 100)
-        s_diff = 100 if b["diff"] <= 0.1 else (60 if b["diff"] <= 0.15 else 10)
-        s_look = {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[b["look"]]
-        return round(s_cycle * 0.55 + s_diff * 0.25 + s_look * 0.2)
-
     dfb = pd.DataFrame(p["batteries"])
-    dfb["健康分"] = dfb.apply(bat_score, axis=1)
+    dfb["健康分"] = dfb.apply(battery_score, axis=1)
     dfb["状态"] = dfb.apply(
         lambda r: "停用报废" if r["look"] == "鼓包/漏液" or r["diff"] > 0.15 or r["cycles"] >= 400
         else ("需校准" if r["diff"] > 0.1 or r["look"] == "轻微鼓包" or r["cycles"] >= 300 else "可用"), axis=1)
@@ -1300,7 +1357,7 @@ elif page == "电池台账":
     if len(usable):
         nxt = usable.iloc[0]
         verdict("safe", "ROTATION", f"下次优先用 {nxt['no']}",
-                f"它只循环了 {nxt['cycles']} 次，是三块里最年轻的。轮换使用能让几块电池老化更均匀。")
+                f"它只循环了 {nxt['cycles']} 次，是台账里最年轻的。轮换使用能让几块电池老化更均匀。")
     worst = dfb.sort_values("健康分").iloc[0]
     if worst["状态"] != "可用":
         verdict("stop" if worst["状态"] == "停用报废" else "warn", "ATTENTION",
@@ -1337,14 +1394,25 @@ elif page == "电池台账":
             + "- 长期存放充到 **40%–65%**，每 3 个月做一次完整充放；满电或空电存放超过 10 天都会加速衰减。")
         st.caption("容量按每 100 次循环衰减约 4% 估算，实际以大疆 App 的 FCC（满充容量）为准。")
 
-    with st.expander("登记一块电池"):
+    with st.expander("登记或修改一块电池"):
+        st.caption("选择已有电池可直接改循环、压差和外观；保存后飞机状态、保养计划和使用分析会同步刷新。")
+        _bat_nos = [b["no"] for b in p["batteries"]]
+        _target = st.selectbox("选择电池", ["新增"] + _bat_nos, key="battery_edit_target")
+        _base = next((b for b in p["batteries"] if b["no"] == _target), None)
+        if _base is None:
+            _next_no = "B" + str(len(_bat_nos) + 1) if _bat_nos else "A1"
+            _base = dict(no=_next_no, cycles=20, diff=0.03, look="正常")
+        else:
+            _next_no = _base["no"]
         with st.form("add_battery"):
             f1, f2, f3, f4 = st.columns(4)
-            no = f1.text_input("编号", "B2")
-            cycles = f2.number_input("循环次数", 0, 600, 20)
-            diff = f3.number_input("电芯压差 V", 0.0, 0.5, 0.03, 0.01)
-            look = f4.selectbox("外观", ["正常", "轻微鼓包", "鼓包/漏液"])
-            if st.form_submit_button("加入台账", width="stretch"):
+            no = f1.text_input("编号", _next_no, key=f"bt_no_{_target}")
+            cycles = f2.number_input("循环次数", 0, 600, int(_base["cycles"]), key=f"bt_cyc_{_target}")
+            diff = f3.number_input("电芯压差 V", 0.0, 0.5, float(_base["diff"]), 0.01, key=f"bt_diff_{_target}")
+            look = f4.selectbox("外观", ["正常", "轻微鼓包", "鼓包/漏液"],
+                                index=["正常", "轻微鼓包", "鼓包/漏液"].index(_base["look"]),
+                                key=f"bt_look_{_target}")
+            if st.form_submit_button("保存电池", width="stretch"):
                 p["batteries"] = [b for b in p["batteries"] if b["no"] != no]
                 p["batteries"].append(
                     dict(no=no, cycles=int(cycles), diff=float(diff), look=look))
@@ -1375,7 +1443,7 @@ elif page == "保养计划":
     life_left = max(0, 100 - p["cycles"] / 300 * 100)
     cycles_left = max(0, 300 - p["cycles"])
 
-    hud([("BATTERY", f"{life_left:.0f}% 剩余"), ("CYCLES LEFT", f"{cycles_left} 次"),
+    hud([("BATTERY", f"{life_left:.0f}% 剩余"), ("AVG CYCLES", f'{p["cycles"]} 次'),
          ("HOURS", f'{p["hours"]} h'), ("SERVICE", f'{p["last_service"]} 月')])
 
     c1, c2 = st.columns([1, 1.2])
@@ -1384,7 +1452,7 @@ elif page == "保养计划":
             f'<div class="ring" style="--p:{life_left:.0f}"><div class="in">'
             f'<b>{life_left:.0f}%</b><span>BATTERY LEFT</span></div></div>',
             unsafe_allow_html=True)
-        st.caption(f"按 300 次循环寿命估算，还剩约 {cycles_left} 次。")
+        st.caption(f"按当前电池台账平均 {p['cycles']} 次循环估算，还剩约 {cycles_left} 次。")
     with c2:
         now_m = date.today().month
         since = (now_m - p["last_service"]) % 12
@@ -1417,7 +1485,7 @@ elif page == "保养计划":
     year_cost = battery_cost + 120 + 60 + (200 if p["hours"] > 100 else 0)
     c1, c2, c3 = st.columns(3)
     c1.metric("易损件", "80 ~ 200 元", "桨叶 + 螺丝")
-    c2.metric("电池", f"{battery_cost} 元" if battery_cost else "今年可不换", f"按 {p['cycles']} 次循环")
+    c2.metric("电池", f"{battery_cost} 元" if battery_cost else "今年可不换", f"按平均 {p['cycles']} 次循环")
     c3.metric("年度合计", f"{year_cost} 元", "不含炸机维修")
     st.caption("炸机维修通常是保养费用的 5~10 倍，定期保养是最划算的保险。")
 
@@ -1451,7 +1519,7 @@ elif page == "我的档案":
         f'<p>{p["model"]}｜官方续航 {p["endurance"]} min｜巡航 {p["cruise"]} m/s'
         f'｜{p.get("note") or "未填备注"}</p></div>', unsafe_allow_html=True)
     hud([("档案", f"{len(names)} 架"), ("累计", f'{p["hours"]} h'),
-         ("循环", f'{p["cycles"]} 次'), ("电池", f'{len(p.get("batteries", []))} 块'),
+         ("平均循环", f'{p["cycles"]} 次'), ("电池", f'{len(p.get("batteries", []))} 块'),
          ("上次评估", lp["level"] if lp else "未评估")])
 
     section("切换档案")
@@ -1471,7 +1539,7 @@ elif page == "我的档案":
     for nm, d in st.session_state.profiles.items():
         lp = d.get("last_preflight")
         rows.append({"档案": nm, "机型": d["model"], "官方续航": f'{d["endurance"]} min',
-                     "累计小时": f'{d["hours"]} h', "电池循环": f'{d["cycles"]} 次',
+                     "累计小时": f'{d["hours"]} h', "平均循环": f'{d["cycles"]} 次',
                      "电池块数": len(d.get("batteries", [])),
                      "上次评估": lp["level"] if lp else "未评估"})
     table(rows)
@@ -1487,7 +1555,7 @@ elif page == "我的档案":
             g4, g5, g6 = st.columns(3)
             new_end = g4.number_input("官方续航 min", 5, 90, 34)
             new_hours = g5.number_input("累计飞行小时", 0, 2000, 0)
-            new_cycles = g6.number_input("电池循环次数", 0, 500, 0)
+            new_cycles = g6.number_input("首块电池循环", 0, 500, 0, help="建档后可在电池台账继续登记更多电池")
             g7, g8, g9 = st.columns(3)
             new_cap = g7.number_input("电池容量 mAh", 1000, 30000, 5000, 500)
             new_cruise = g8.number_input("巡航速度 m/s", 2.0, 30.0, 12.0, 0.5)
@@ -1515,14 +1583,15 @@ elif page == "我的档案":
         with st.form("edit_profile_form"):
             e1, e2, e3 = st.columns(3)
             ed_name = e1.text_input("档案名称", p["name"])
-            ed_model = e2.selectbox("机型", MODELS, index=MODELS.index(p["model"]))
+            _emo = model_options(p["model"])
+            ed_model = e2.selectbox("机型", _emo, index=_emo.index(p["model"]))
             ed_note = e3.text_input("备注", p.get("note", ""))
             e4, e5, e6 = st.columns(3)
             ed_end = e4.number_input("官方续航 min", 5, 90, p["endurance"])
             ed_hours = e5.number_input("累计飞行小时", 0, 2000, p["hours"])
-            ed_cycles = e6.number_input("电池循环次数", 0, 500, p["cycles"])
+            ed_cycles = e6.number_input("平均循环（电池台账自动同步）", 0, 500, p["cycles"], disabled=True)
             e7, e8, e9 = st.columns(3)
-            ed_cap = e7.number_input("电池容量 mAh", 1000, 30000, p["capacity"], 500)
+            ed_cap = e7.number_input("电池容量 mAh", 1000, 30000, max(1000, min(30000, int(p["capacity"]))), 500)
             ed_cruise = e8.number_input("巡航速度 m/s", 2.0, 30.0, p["cruise"], 0.5)
             ed_year = e9.number_input("购入年份", 2015, 2026, p["buy_year"])
             ed_service = st.slider("上次保养月份", 1, 12, p["last_service"])
@@ -1537,7 +1606,7 @@ elif page == "我的档案":
                              cruise=float(ed_cruise), buy_year=int(ed_year),
                              last_service=int(ed_service), name=nm)
                     if nm != old:
-                        DB.delete_profile(old)
+                        DB.rename_profile(old, nm)
                         sync_profile(p)
                         st.session_state.profiles = {
                             (nm if k == old else k): v for k, v in st.session_state.profiles.items()}
@@ -1668,11 +1737,7 @@ elif page == "使用分析":
             with c2:
                 bats = pd.DataFrame(p.get("batteries", []))
                 if len(bats):
-                    def _score(r):
-                        return round(max(0, 100 - r["cycles"] / 400 * 100) * .55
-                                     + (100 if r["diff"] <= .1 else 60 if r["diff"] <= .15 else 10) * .25
-                                     + {"正常": 100, "轻微鼓包": 40, "鼓包/漏液": 0}[r["look"]] * .2)
-                    bats["健康分"] = bats.apply(_score, axis=1)
+                    bats["健康分"] = bats.apply(battery_score, axis=1)
                     bats = bats.sort_values("健康分")
                     b = go.Figure(go.Bar(
                         x=bats["健康分"], y=bats["no"], orientation="h",

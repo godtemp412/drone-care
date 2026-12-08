@@ -110,11 +110,22 @@ class DB:
                  json.dumps(p.get("custom") or [], ensure_ascii=False),
                  json.dumps(p.get("meta") or {}, ensure_ascii=False),
                  exist["created_at"] if exist else _now(), _now()))
+            # 电池台账以页面当前数据为准：先清掉该档案旧电池，再整体写入。
+            # 否则用户删除/改名一块电池后，旧记录会在下次加载时“复活”。
+            c.execute("DELETE FROM batteries WHERE profile=?", (p["name"],))
             c.executemany(
                 "INSERT OR REPLACE INTO batteries(profile,no,cycles,diff,look,updated_at) "
                 "VALUES(?,?,?,?,?,?)",
                 [(p["name"], b["no"], b["cycles"], b["diff"], b["look"], _now())
                  for b in p.get("batteries", [])])
+            c.commit()
+
+    def rename_profile(self, old, new):
+        """改名只迁移档案与记录，不能把历史评估/复盘一起删掉。"""
+        with closing(self._conn()) as c:
+            for t in ("batteries", "preflights", "flights"):
+                c.execute(f"UPDATE {t} SET profile=? WHERE profile=?", (new, old))
+            c.execute("DELETE FROM profiles WHERE name=?", (old,))
             c.commit()
 
     def delete_profile(self, name):
