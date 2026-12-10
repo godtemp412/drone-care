@@ -43,9 +43,18 @@ CREATE TABLE IF NOT EXISTS flights(
     profile TEXT, ts TEXT, segments INTEGER, anomaly_rate REAL,
     hover_share REAL, max_alt REAL, top_pattern TEXT
 );
+CREATE TABLE IF NOT EXISTS photo_checks(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile TEXT, ts TEXT, part TEXT, part_name TEXT, level TEXT, score INTEGER,
+    engine TEXT, quality TEXT, summary TEXT, findings TEXT DEFAULT '[]',
+    photos TEXT DEFAULT '[]'
+);
 CREATE INDEX IF NOT EXISTS idx_pf_profile ON preflights(profile, ts);
 CREATE INDEX IF NOT EXISTS idx_fl_profile ON flights(profile, ts);
+CREATE INDEX IF NOT EXISTS idx_pc_profile ON photo_checks(profile, ts);
 """
+
+PHOTO_DIR = DATA_DIR / "photos"
 
 PROFILE_COLS = ["model", "capacity", "endurance", "cruise", "buy_year",
                 "cycles", "hours", "last_service", "note"]
@@ -123,17 +132,55 @@ class DB:
     def rename_profile(self, old, new):
         """改名只迁移档案与记录，不能把历史评估/复盘一起删掉。"""
         with closing(self._conn()) as c:
-            for t in ("batteries", "preflights", "flights"):
+            for t in ("batteries", "preflights", "flights", "photo_checks"):
                 c.execute(f"UPDATE {t} SET profile=? WHERE profile=?", (new, old))
             c.execute("DELETE FROM profiles WHERE name=?", (old,))
             c.commit()
 
     def delete_profile(self, name):
         with closing(self._conn()) as c:
-            for t in ("profiles", "batteries", "preflights", "flights"):
+            for t in ("profiles", "batteries", "preflights", "flights", "photo_checks"):
                 c.execute(f"DELETE FROM {t} WHERE {'name' if t == 'profiles' else 'profile'}=?",
                           (name,))
             c.commit()
+
+    # ---------- 拍照诊断 ----------
+    def add_photo_check(self, name, part, part_name, level, score, engine, quality,
+                        summary, findings, photos):
+        with closing(self._conn()) as c:
+            cur = c.execute(
+                "INSERT INTO photo_checks(profile,ts,part,part_name,level,score,engine,quality,"
+                "summary,findings,photos) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (name, _now(), part, part_name, level, score, engine, quality, summary,
+                 json.dumps(findings, ensure_ascii=False), json.dumps(photos, ensure_ascii=False)))
+            c.commit()
+            return cur.lastrowid
+
+    def photo_checks(self, name, limit=50):
+        with closing(self._conn()) as c:
+            rows = c.execute("SELECT * FROM photo_checks WHERE profile=? ORDER BY id DESC LIMIT ?",
+                             (name, limit)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["findings"] = json.loads(r["findings"] or "[]")
+            d["photos"] = json.loads(r["photos"] or "[]")
+            out.append(d)
+        return out
+
+    def delete_photo_check(self, rec_id):
+        """删记录时把照片文件一起删掉，避免 data/photos 只增不减。"""
+        with closing(self._conn()) as c:
+            row = c.execute("SELECT photos FROM photo_checks WHERE id=?", (rec_id,)).fetchone()
+            c.execute("DELETE FROM photo_checks WHERE id=?", (rec_id,))
+            c.commit()
+        files = json.loads(row["photos"] or "[]") if row else []
+        for name in files:
+            try:
+                (PHOTO_DIR / name).unlink()
+            except OSError:
+                pass
+        return len(files)
 
     # ---------- 记录 ----------
     def add_preflight(self, name, level, mission, wind, vis, height, battery, dur, advice):
@@ -166,7 +213,7 @@ class DB:
     def counts(self, name=None):
         with closing(self._conn()) as c:
             out = {}
-            for t in ("profiles", "batteries", "preflights", "flights"):
+            for t in ("profiles", "batteries", "preflights", "flights", "photo_checks"):
                 col = "name" if t == "profiles" else "profile"
                 if name:
                     out[t] = c.execute(f"SELECT COUNT(*) FROM {t} WHERE {col}=?", (name,)).fetchone()[0]

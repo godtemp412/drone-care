@@ -5,6 +5,7 @@
 运行：streamlit run app.py
 """
 import base64
+import os
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -12,7 +13,9 @@ from urllib.parse import quote
 from html import escape
 
 sys.path.insert(0, str(Path(__file__).parent))
-from db import DB
+from db import DB, PHOTO_DIR
+import vision
+import cloud_vision
 
 import numpy as np
 import pandas as pd
@@ -446,7 +449,7 @@ def hero(idx, tag, title, desc, chips=()):
         rail = (
             '<div class="ops-rail">'
             f'<div class="ops-brand"><span class="ops-mark"><img src="{ICON_URI}" alt="翼巡 AeroX"></span>'
-            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.6</span></div>'
+            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.7</span></div>'
             '<div class="ops-meta">'
             f'<span class="ops-mono">{datetime.now().strftime("%m.%d · %H:%M")}</span>'
             f'<a class="ops-chip" href="?p=status{_pq}" target="_self" title="打开飞机状态"><span>UAV</span><b>{escape(p["model"])}</b></a>'
@@ -460,7 +463,7 @@ def hero(idx, tag, title, desc, chips=()):
         rail = (
             '<div class="ops-rail"><div class="ops-brand">'
             f'<span class="ops-mark"><img src="{ICON_URI}" alt="翼巡 AeroX"></span>'
-            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.6</span></div>'
+            '<div><b>翼巡 AeroX</b><em>无人机智能管家</em></div><span class="ver">V4.7</span></div>'
             '<div class="ops-meta"><span class="ops-mono">SETUP</span><span class="ops-chip"><span>STATE</span><b>首次配置</b></span></div></div>'
         )
         action_key, action_label = "profiles", "继续配置"
@@ -1160,6 +1163,7 @@ PAGE_ITEMS = [
     ("mission", "任务规划", "任务"),
     ("debrief", "飞行复盘", "复盘"),
     ("diagnose", "故障自检", "自检"),
+    ("photo", "拍照诊断", "拍照"),
     ("battery", "电池台账", "电池"),
     ("service", "保养计划", "保养"),
     ("profiles", "我的档案", "档案"),
@@ -1198,6 +1202,7 @@ ICONS = {
  "mission": '<rect x="2.5" y="2.5" width="4.6" height="4.6"/><rect x="8.9" y="2.5" width="4.6" height="4.6"/><rect x="2.5" y="8.9" width="4.6" height="4.6"/><rect x="8.9" y="8.9" width="4.6" height="4.6"/>',
  "debrief": '<path d="M2.5 13.5h11M4 11l2.6-3 2.2 1.8L13 4.5"/>',
  "diagnose": '<circle cx="8" cy="8" r="5.4"/><path d="M5.6 10.4l4.8-4.8M9.4 5.6l1 1M5.6 9.4l1 1"/>',
+ "photo": '<path d="M2.6 5.2h2.2l.9-1.4h3.6l.9 1.4h2.2v7H2.6z"/><circle cx="8" cy="8.7" r="2.1"/>;',
  "battery": '<rect x="2.5" y="5" width="9.5" height="6.2" rx="1.2"/><path d="M12 7.2h1.5v2h-1.5M6.6 6.8L5.4 8.5h2.2L6.4 10"/>',
  "service": '<rect x="2.8" y="3.8" width="10.4" height="9.4" rx="1.2"/><path d="M3 6.6h10M5.5 2.4v2.6M10.5 2.4v2.6"/>',
  "profiles": '<circle cx="8" cy="5.4" r="2.4"/><path d="M3.5 13c.5-2.5 2.3-3.8 4.5-3.8s4 1.3 4.5 3.8"/>',
@@ -1242,7 +1247,7 @@ with st.sidebar:
             f'<div class="mt">{p["endurance"]} min · 平均 {p["cycles"]} 循环 · 抗风 {float(_spec.get("max_wind_ms", 10)):.1f} m/s</div>'
             f'<div class="side-bar"><span style="width:{bat_left:.0f}%"></span></div>'
             f'<div class="mt">{last_txt}</div></div>'
-            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.6</div>',
+            f'<div class="side-note">数据存本机，重开浏览器不会丢。<br>自动保存 · 本地数据库 · V4.7</div>',
             unsafe_allow_html=True)
         if st.button("＋ 添加无人机", key=f"add_drone_{st.session_state.active}",
                      width="stretch", help="从主流机型库选择，或自定义参数新建一架"):
@@ -1250,7 +1255,7 @@ with st.sidebar:
             st.query_params.update({"p": "aircraft", "profile": p["name"]})
             st.rerun()
     else:
-        st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 10 个功能入口。</div>',
+        st.markdown('<div class="side-note" style="margin-top:18px">完成首次配置后，这里会出现 11 个功能入口。</div>',
                     unsafe_allow_html=True)
 p = st.session_state.profile
 
@@ -2057,9 +2062,180 @@ elif page == "故障自检":
 
     st.caption("提示：以上判断基于历史故障数据的统计规律，不替代厂家检测。涉及电池鼓包、冒烟等情况，先隔离到通风处再处理。")
 
-# ================= 6. 电池台账 =================
+# ================= 6. 拍照诊断 =================
+elif page == "拍照诊断":
+    hero("06", "PHOTO CHECK", "拍照诊断",
+         "对着要检查的部位拍几张，先在本机初筛照片质量、裂纹和锈蚀；剩下几项用三个问题确认。需要更细的判断，再把照片交给 DeepSeek 复核。",
+         ["本机初筛", "云端可选", "维修建议"])
+    p = st.session_state.profile
+    SHOOT_TIPS = {
+        "blade": "桨叶摊平在纯色桌面上，顺光拍，让边缘完整入镜；有疑虑的位置再补一张近景。",
+        "body": "先拍一张整机俯视，再分别拍机臂根部、上盖接缝和起落架。",
+        "motor": "镜头对着光看镀膜，电机从上往下拍，要能看清螺丝和线圈缝隙。",
+        "battery": "电池平放，正反两面和金属触点各一张；侧面对着光拍，鼓包更容易看出来。",
+    }
+    PART_LABELS = {v: k for k, v in vision.PARTS.items()}
+
+    left, right = st.columns([1, 1.618], gap="large")
+    with left:
+        section("第一步 · 拍哪个部位")
+        part_name = st.selectbox("检查部位", list(vision.PARTS.values()), key="photo_part")
+        part = PART_LABELS[part_name]
+        st.caption("怎么拍：" + SHOOT_TIPS[part])
+
+        section("第二步 · 上传照片")
+        files = st.file_uploader("照片，最多 6 张", type=["jpg", "jpeg", "png", "webp"],
+                                 accept_multiple_files=True, key="photo_files",
+                                 label_visibility="collapsed")
+        images = [f.getvalue() for f in (files or [])][:6]
+        if images:
+            cols = st.columns(min(3, len(images)))
+            for i, data in enumerate(images):
+                with cols[i % len(cols)]:
+                    st.image(vision.thumbnail(data), width="stretch")
+            st.caption(f"已选 {len(images)} 张。默认只在本机处理，开云端复核才会外发。")
+
+        with st.expander("云端增强（可选）"):
+            saved_key = st.session_state.get("ds_key", "")
+            env_key = os.environ.get("DEEPSEEK_API_KEY", "")
+            try:
+                sec_key = st.secrets.get("DEEPSEEK_API_KEY", "")
+            except Exception:
+                sec_key = ""
+            auto_key = saved_key or env_key or sec_key
+            use_cloud = st.checkbox("把照片交给 DeepSeek 复核", value=False, key="photo_cloud",
+                                    help="更细，但照片会上传到 DeepSeek；不勾选就完全离线。")
+            key_in = st.text_input("DeepSeek API Key", value=auto_key, type="password",
+                                   help="只保存在本次会话，不写进数据库。也可用环境变量 DEEPSEEK_API_KEY。")
+            if key_in:
+                st.session_state["ds_key"] = key_in
+            if not auto_key and not key_in:
+                st.caption("没有 Key 也能用：上面的本机初筛和三个确认问题都是本地能力。")
+
+        run = st.button("开始诊断", type="primary", width="stretch",
+                        disabled=not images, key="photo_run")
+
+    if (st.session_state.get("photo_result") or {}).get("profile") not in (None, p["name"]):
+        st.session_state.pop("photo_result", None)
+        st.session_state.pop("photo_cloud_result", None)
+    if st.session_state.get("photo_part_key") != part:
+        st.session_state["photo_part_key"] = part
+        st.session_state.pop("photo_result", None)
+        st.session_state.pop("photo_cloud_result", None)
+
+    if run and images:
+        with st.spinner("正在本机分析照片…"):
+            outs = [vision.analyze(data, part) for data in images]
+            res = vision.combine(outs)
+            res["profile"] = p["name"]
+        st.session_state["photo_result"] = res
+        st.session_state.pop("photo_cloud_result", None)
+        st.session_state.pop("photo_saved_key", None)
+
+    result = st.session_state.get("photo_result")
+    answers = {}
+    if result:
+        section("第三步 · 三个问题确认")
+        st.caption("机器只看照片能确定的部分；这几项你自己看一眼更准，选完结论会立刻更新。")
+        qcols = st.columns(len(vision.CONFIRM_ITEMS[part]))
+        for i, (code, q, hint) in enumerate(vision.CONFIRM_ITEMS[part]):
+            with qcols[i % len(qcols)]:
+                answers[code] = st.radio(q, ["没有", "有", "看不清"], index=0,
+                                         horizontal=True, help=hint,
+                                         key=f"confirm_{part}_{code}")
+
+    cloud_res = st.session_state.get("photo_cloud_result")
+    if result and use_cloud and st.button("让 DeepSeek 复核这几张照片", width="stretch", key="photo_cloud_run"):
+        with st.spinner("云端复核中…"):
+            cloud_res = cloud_vision.review(images, part, st.session_state.get("ds_key", ""), p)
+        if cloud_res.get("ok"):
+            st.session_state["photo_cloud_result"] = cloud_res
+        else:
+            st.warning(f"云端复核没成功，已保留本机结果：{cloud_res.get('error', '未知原因')}")
+
+    if not result:
+        with right:
+            section("结论")
+            card("还没有诊断结果",
+                 "选好部位、上传 1–6 张照片，点「开始诊断」。本机模型先看清晰度、裂纹和锈蚀，其余项目由你在下面三个问题里确认。")
+    else:
+        confirmed = vision.confirmed_findings(part, answers)
+        extra = list(confirmed)
+        if cloud_res and cloud_res.get("ok"):
+            extra += cloud_res["findings"]
+        final = vision.merge_findings(dict(result), extra)
+        final["engine"] = "cloud" if (cloud_res and cloud_res.get("ok")) else "local"
+        engine_txt = "本机初筛 + 云端复核" if final["engine"] == "cloud" else "本机初筛"
+        kind = {"可用": "safe", "观察使用": "warn", "尽快处理": "warn",
+                "停飞": "stop", "重拍": "warn"}.get(final["level"], "warn")
+        real = [f for f in final["findings"] if f["severity"] != "info"]
+        with right:
+            section("结论")
+            verdict(kind, f'{final["level"]} · 风险分 {final["score"]}', final["part_name"], final["summary"])
+            hud([("照片", f'{result.get("count", len(images))} 张'),
+                 ("引擎", engine_txt),
+                 ("待处理", f"{len(real)} 项")])
+            if final["level"] == "重拍":
+                st.caption("照片质量问题不涉及飞机本身，按提示补光、靠近、对焦后再拍一次即可。")
+            if cloud_res and cloud_res.get("ok") and cloud_res.get("quality_note"):
+                st.caption(f'云端补充：{cloud_res["quality_note"]}')
+            if real:
+                for f in real:
+                    src = {"user": "你确认", "cloud": "云端复核"}.get(f.get("source", ""), "本机初筛")
+                    card(f'{f["title"]}｜{src} · 置信度 {f.get("confidence", 0):.0%}',
+                         escape(f.get("detail", "")) or "按下面的处置步骤处理。")
+            elif not [f for f in final["findings"] if f["severity"] == "info"]:
+                card("这一面看起来正常", "自动初筛没有发现明显异常，你也没有勾选任何问题。按常规航前检查继续使用即可。")
+
+        section("怎么处理")
+        adv = vision.advice_for(final["findings"])
+        if adv:
+            acols = st.columns(min(2, len(adv)))
+            for i, a in enumerate(adv):
+                with acols[i % len(acols)]:
+                    steps = "<br>".join(f"· {escape(s)}" for s in a["steps"])
+                    card(f'{a["title"]}｜{a["fly"]} · 参考 {a["cost"]}',
+                         f'<span style="color:#8A919E">{escape(a["why"])}</span><br>{steps}')
+        else:
+            card("按常规检查走就行", "这次没有需要单独处理的项。起飞前照常做一遍外观、桨叶和电池检查。")
+
+        st.caption("说明：本机初筛只看照片里可见的表面迹象，不替代厂家检测；涉及电池鼓包、冒烟等情况，先隔离到通风处再处理。")
+
+        save_key = f'{part}|{result.get("count", 0)}|{final["level"]}|{final["score"]}|{len(real)}'
+        if st.session_state.get("photo_saved_key") == save_key:
+            st.success("这次诊断已经存进本机数据库，可在下方「诊断记录」里回看。")
+        elif st.button("保存这次诊断", type="primary", width="stretch", key="photo_save"):
+            names = vision.save_photos(images, part, PHOTO_DIR)
+            DB.add_photo_check(p["name"], part, final["part_name"], final["level"],
+                               final["score"], final["engine"], final.get("quality", "ok"),
+                               final["summary"], final["findings"], names)
+            st.session_state["photo_saved_key"] = save_key
+            st.rerun()
+
+        with st.expander("需要留档？下载诊断报告（可选）"):
+            st.download_button("下载 TXT 报告", vision.report_text(final, p["name"]),
+                               file_name=f'拍照诊断_{final["part_name"]}_{datetime.now():%Y%m%d_%H%M}.txt',
+                               mime="text/plain", width="stretch", key="photo_report")
+
+    section("诊断记录")
+    recs = DB.photo_checks(p["name"], 30)
+    if not recs:
+        st.caption("还没有记录。做完一次诊断并保存，就会出现在这里。")
+    else:
+        table([{"时间": r["ts"][5:16], "部位": r["part_name"], "结论": r["level"],
+                "风险分": r["score"], "引擎": "云端" if r["engine"] == "cloud" else "本机",
+                "发现": "、".join(f["title"] for f in r["findings"] if f["severity"] != "info") or "无",
+                "照片": len(r["photos"])} for r in recs], 760)
+        labels = {f'#{r["id"]} · {r["ts"][5:16]} · {r["part_name"]} · {r["level"]}': r["id"] for r in recs}
+        pick = st.selectbox("要删除哪条记录", list(labels), key="photo_del_pick")
+        if st.button("删除这条记录（连同照片）", key="photo_del_btn"):
+            n = DB.delete_photo_check(labels[pick])
+            st.success(f"已删除记录和 {n} 张照片。")
+            st.rerun()
+
+# ================= 7. 电池台账 =================
 elif page == "电池台账":
-    hero("06", "BATTERY LOG", "电池台账",
+    hero("07", "BATTERY LOG", "电池台账",
          "多块电池一起管：循环、压差、外观三项定健康，告诉你下次用哪块、哪块该校准、哪块直接停用。",
          ["循环", "压差", "轮换"])
 
@@ -2184,9 +2360,9 @@ elif page == "电池台账":
         for _, r in dfb.iterrows())
     st.download_button("导出台账", export, file_name="电池台账.txt", width="stretch")
 
-# ================= 7. 保养计划 =================
+# ================= 8. 保养计划 =================
 elif page == "保养计划":
-    hero("07", "CARE PLAN", "保养计划",
+    hero("08", "CARE PLAN", "保养计划",
          "按循环、飞行小时和机龄排出保养节点，再算一年维护预算，别让小问题拖成炸机。",
          ["排期", "预算", "习惯"])
 
@@ -2255,10 +2431,10 @@ elif page == "保养计划":
                        "保养清单\n" + "\n".join(f"- {r['保养项']}（周期 {r['周期']}，{r['下次']}）" for r in rows),
                        file_name="保养清单.txt", width="stretch")
 
-# ================= 11. 无人机档案 / 机型库 =================
+# ================= 12. 无人机档案 / 机型库 =================
 elif page == "无人机档案":
     _n_models = len(MODEL_LIBRARY)
-    hero("11", "AIRCRAFT PROFILE", "无人机档案",
+    hero("12", "AIRCRAFT PROFILE", "无人机档案",
          "先选对你实际在飞的机型：续航、抗风、电池与安全半径都按它算；官方值可修正，未收录机型也能自己填。",
          [f"{_n_models} 款官方参数", "自动带出", "可修正", "按机型算"])
 
@@ -2552,9 +2728,9 @@ elif page == "无人机档案":
             table(rows, min_width=720)
         st.caption("参数来自各机型厂商官方页；同一机型不同电池版本以页面第一版为对比口径，建档时可选电池版本。")
 
-# ================= 8. 我的档案 =================
+# ================= 9. 我的档案 =================
 elif page == "我的档案":
-    hero("08", "PROFILE HUB", "我的档案",
+    hero("09", "PROFILE HUB", "我的档案",
          "每一架飞机单独记机型、飞行小时、电池和保养月份；出门前选对档案，所有判断都按这一架算。",
          ["多档案", "一键切换", "导入导出"])
 
@@ -2683,9 +2859,9 @@ elif page == "我的档案":
                 st.error(f"文件解析失败：{ex}")
     st.caption("云端会话关闭后内存档案会清空，重要数据建议定期导出 JSON 备份。")
 
-# ================= 9. 使用分析 =================
+# ================= 10. 使用分析 =================
 elif page == "使用分析":
-    hero("09", "INSIGHTS", "使用分析",
+    hero("10", "INSIGHTS", "使用分析",
          "把每次起飞评估和飞行复盘攒起来，按当前档案算可飞率、风险趋势、异常率与电池衰减，给出只针对这架飞机的建议。",
          ["档案视角", "趋势", "针对性建议"])
 
@@ -2878,9 +3054,9 @@ elif page == "使用分析":
                                file_name=f"{p['name']}_使用记录.csv", width="stretch")
         st.caption("本地数据库文件；云端容器重建会重置，重要数据请定期导出。")
 
-# ================= 10. 合规与证件 =================
+# ================= 11. 合规与证件 =================
 elif page == "合规与证件":
-    hero("10", "登记", "合规与证件",
+    hero("11", "登记", "合规与证件",
          "实名登记、责任险、执照、常飞空域集中在一处；快到期会提前提醒，起飞评估也会把过期证件算进风险。",
          ["到期提醒", "证件归档", "空域自查"])
 
